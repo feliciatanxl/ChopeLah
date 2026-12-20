@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
  * pose: idle | wave | cheer | hold | sit
  * prop: none | ticket | magnifier | clock
  */
-export function Mascot({ size = 160, mood = 'happy', pose = 'idle', prop = 'none', className, title, blink = true }) {
+export function Mascot({ size = 160, mood = 'happy', pose = 'idle', prop = 'none', className, title, blink = true, viewBox = '0 0 200 200' }) {
   const raw = useId().replace(/:/g, '');
   const id = (s) => `${raw}-${s}`;
   const armUpL = pose === 'cheer';
@@ -64,7 +64,7 @@ export function Mascot({ size = 160, mood = 'happy', pose = 'idle', prop = 'none
     <svg
       width={size}
       height={size}
-      viewBox="0 0 200 200"
+      viewBox={viewBox}
       className={cn('overflow-visible', className)}
       role={title ? 'img' : undefined}
       aria-hidden={title ? undefined : true}

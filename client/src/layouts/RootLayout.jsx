@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Outlet, ScrollRestoration, useLocation } from 'react-router';
 import { Toaster } from '@/components/ui/Misc';
+import { AskAiWidget } from '@/features/assistant/AskAiWidget';
 
 function useHashScroll() {
   const { hash, pathname } = useLocation();
@@ -20,6 +21,7 @@ export function RootLayout() {
         Skip to content
       </a>
       <Outlet />
+      <AskAiWidget />
       <Toaster />
       <ScrollRestoration getKey={(loc) => loc.pathname} />
     </>

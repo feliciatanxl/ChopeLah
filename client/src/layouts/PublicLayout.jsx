@@ -210,8 +210,8 @@ export function SiteFooter() {
       </div>
       <div className="border-t border-white/10">
         <div className="container-page flex flex-col gap-3 py-6 text-[13px] text-white/50 sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} ChopeLah · Student project for IT2126 Cloud Application Development. Demonstration data only.</p>
-          <div className="flex gap-5">
+          <p>© {new Date().getFullYear()} ChopeLah</p>
+          <div className="flex gap-5 pr-28 sm:pr-36">
             <Link to="/terms" className="hover:text-white">
               Terms of use
             </Link>
