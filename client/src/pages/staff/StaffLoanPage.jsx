@@ -7,7 +7,7 @@ import { api, config } from '@/services';
 import { ApiErrorBanner, ApiLoadingBlock } from '@/components/ui/ApiState';
 import { toast } from '@/store/toast';
 import { effectiveStatus, isUnitFree, handoverBlocker } from '@/domain/availability';
-import { conditionLabel } from '@/mocks/catalog';
+import { conditionLabel } from '@/domain/constants';
 import { formatDateTime, formatRange, todayISO } from '@/lib/dates';
 import { StaffHeader, Panel, PersonCell } from '@/features/staff/StaffUI';
 import { CollectDialog, ReturnDialog, ExtensionDecision } from '@/features/staff/LoanDialogs';
@@ -77,7 +77,7 @@ export default function StaffLoanPage() {
             {['approved', 'ready'].includes(loan.status) && <Button variant="secondary" leftIcon={Repeat} onClick={() => setDialog('realloc')}>Reallocate unit</Button>}
             {['approved', 'ready'].includes(loan.status) && <Button leftIcon={PackageCheck} onClick={() => setDialog('collect')}>Hand over</Button>}
             {loan.extension?.status === 'pending' && loan.status === 'on_loan' && <Button variant="secondary" leftIcon={CalendarPlus} onClick={() => setDialog('ext')}>Review extension</Button>}
-            {st === 'overdue' && <Button variant="secondary" leftIcon={Send} onClick={() => run(() => api.sendReminder(loan.id), 'Reminder sent (simulated)')}>Send reminder</Button>}
+            {st === 'overdue' && <Button variant="secondary" leftIcon={Send} onClick={() => run(() => api.sendReminder(loan.id), 'In-app reminder sent')}>Send reminder</Button>}
             {loan.status === 'on_loan' && <Button leftIcon={Undo2} onClick={() => setDialog('return')}>Confirm return</Button>}
             {['pending', 'approved', 'ready'].includes(loan.status) && <Button variant="danger-soft" leftIcon={X} onClick={() => setDialog('cancel')}>Cancel</Button>}
           </>

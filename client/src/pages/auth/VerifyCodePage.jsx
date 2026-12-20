@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router';
 import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { FieldError } from '@/components/ui/Field';
-import { verifyResetCode } from '@/services/auth';
+import { startPasswordReset, verifyResetCode } from '@/services/auth';
 import { toast } from '@/store/toast';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { cn } from '@/lib/utils';
@@ -79,7 +79,19 @@ export default function VerifyCodePage() {
           Verify
         </Button>
       </form>
-      <button type="button" onClick={() => toast.info('Code resent (simulated)', { description: 'In demo mode the code is 246810.' })} className="mt-5 w-full text-center text-sm font-semibold text-cobalt-600 hover:underline">
+      <button
+        type="button"
+        onClick={async () => {
+          setError('');
+          try {
+            await startPasswordReset(state?.destination ?? '');
+            toast.info('A new verification code has been sent.');
+          } catch (err) {
+            setError(err.message || 'Password recovery is temporarily unavailable. Please try again later.');
+          }
+        }}
+        className="mt-5 w-full text-center text-sm font-semibold text-cobalt-600 hover:underline"
+      >
         Didn’t get it? Resend code
       </button>
     </div>

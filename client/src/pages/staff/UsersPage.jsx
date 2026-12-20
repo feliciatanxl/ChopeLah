@@ -34,7 +34,7 @@ export default function UsersPage() {
 
   return (
     <div>
-      <StaffHeader title="Users" description="Students and staff with access to ChopeLah at North Campus." />
+      <StaffHeader title="Users" description="Students and staff with access to ChopeLah." />
       <Panel>
         <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center">
           <div className="sm:w-[300px]">
@@ -78,7 +78,7 @@ export default function UsersPage() {
         </div>
       </Panel>
       <p className="mt-4 flex items-start gap-2 text-[13px] text-ink-3">
-        <Info className="mt-0.5 size-4 shrink-0" aria-hidden /> Accounts are read-only here. Students sign up with their school email; staff accounts are created by an administrator in the Cognito “staff” group.
+        <Info className="mt-0.5 size-4 shrink-0" aria-hidden /> Accounts are read-only here. Students register with their school email; staff accounts are provisioned by an administrator.
       </p>
       <Drawer open={Boolean(sel?.u)} onClose={() => setSp({})} title={sel?.u?.name} description={sel?.u?.email}>
         {sel?.u && (

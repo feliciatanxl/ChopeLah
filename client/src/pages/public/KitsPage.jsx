@@ -1,8 +1,12 @@
 import { Link } from 'react-router';
 import { ArrowRight } from 'lucide-react';
-import { useDb } from '@/hooks/useData';
+import { useDataStatus, useDb } from '@/hooks/useData';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useCurrentUser } from '@/store/session';
+import { useApiData } from '@/store/apiData';
+import { ApiErrorBanner, ApiLoadingBlock } from '@/components/ui/ApiState';
+import { EmptyState } from '@/components/ui/Misc';
+import { ButtonLink } from '@/components/ui/Button';
 import { modelAvailability } from '@/domain/availability';
 import { artUrl } from '@/components/equipment/EquipmentImage';
 import { cn } from '@/lib/utils';
@@ -10,9 +14,45 @@ import { cn } from '@/lib/utils';
 export default function KitsPage() {
   const db = useDb();
   const user = useCurrentUser();
+  const refStatus = useDataStatus('reference');
+  const eqStatus = useDataStatus('publicEquipment');
   useDocumentTitle('Project kits');
+  const shell = cn(user?.role !== 'student' && 'container-page pt-6 sm:pt-10');
+
+  if ((refStatus.loading || eqStatus.loading) && db.kits.length === 0) {
+    return (
+      <div className={shell}>
+        <ApiLoadingBlock label="Loading project kits" />
+      </div>
+    );
+  }
+  if ((refStatus.error || eqStatus.error) && db.kits.length === 0) {
+    return (
+      <div className={shell}>
+        <ApiErrorBanner
+          message="We couldn’t load project kits. Please try again."
+          onRetry={() => {
+            useApiData.getState().ensureReference(true);
+            useApiData.getState().ensurePublicEquipment(true);
+          }}
+        />
+      </div>
+    );
+  }
+  if (db.kits.length === 0) {
+    return (
+      <div className={shell}>
+        <EmptyState
+          title="No project kits available"
+          description="Equipment bundles curated for campus modules and projects will appear here."
+          action={<ButtonLink to="/browse">Browse equipment</ButtonLink>}
+        />
+      </div>
+    );
+  }
+
   return (
-    <div className={cn(user?.role !== 'student' && 'container-page pt-6 sm:pt-10')}>
+    <div className={shell}>
       <p className="eyebrow">Project kits</p>
       <h1 className="mt-2 max-w-2xl text-[32px] font-extrabold leading-tight sm:text-[42px]">Everything for the project, in one request.</h1>
       <p className="mt-3 max-w-xl text-[16px] text-ink-3">Kits group the gear that usually goes together. Pick your dates once and see which items are free — then request the ones you need.</p>

@@ -6,7 +6,6 @@ import {
   Users, Bell, ScrollText, Settings, LogOut, Menu as MenuIcon, Search, ExternalLink, Command,
 } from 'lucide-react';
 import { Logo } from '@/components/brand/Logo';
-import { DemoMenu } from '@/components/demo/DemoMenu';
 import { Avatar } from '@/components/ui/Misc';
 import { Menu } from '@/components/ui/Menu';
 import { Drawer } from '@/components/ui/Overlay';
@@ -14,7 +13,6 @@ import { IconButton } from '@/components/ui/Button';
 import { useCurrentUser } from '@/store/session';
 import { useDb, useMyNotifications } from '@/hooks/useData';
 import { signOut } from '@/services/auth';
-import { config } from '@/services/config';
 import { loanSummary } from '@/domain/stats';
 import { cn } from '@/lib/utils';
 
@@ -162,6 +160,7 @@ function StaffSearch() {
 
 export function StaffLayout() {
   const user = useCurrentUser();
+  const db = useDb();
   const groups = useStaffNav();
   const notes = useMyNotifications();
   const unread = notes.filter((n) => !n.read).length;
@@ -170,6 +169,7 @@ export function StaffLayout() {
   const [drawer, setDrawer] = useState(false);
   useEffect(() => setDrawer(false), [pathname]);
   if (!user) return null;
+  const campusName = (db.campuses ?? []).find((c) => c.id === user.campusId)?.name || 'Campus Equipment Portal';
 
   const nav = (onNavigate) => (
     <nav aria-label="Staff" className="space-y-5">
@@ -198,7 +198,7 @@ export function StaffLayout() {
           <Link to="/" className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-[12.5px] font-medium text-white/50 hover:text-white">
             <ExternalLink className="size-3.5" aria-hidden /> View student site
           </Link>
-          <p className="px-2.5 pt-1 text-[11px] text-white/30">North Campus · {config.apiMode === 'http' ? 'API connected' : 'Demo data'}</p>
+          <p className="px-2.5 pt-1 text-[11px] text-white/35">{campusName}</p>
         </div>
       </aside>
 
@@ -208,15 +208,14 @@ export function StaffLayout() {
             <IconButton label="Open navigation" icon={MenuIcon} className="lg:hidden" onClick={() => setDrawer(true)} />
             <StaffSearch />
             <div className="ml-auto flex items-center gap-1.5">
-              <DemoMenu />
               <IconButton label={`Notifications${unread ? `, ${unread} unread` : ''}`} icon={Bell} badge={unread} onClick={() => navigate('/staff/notifications')} />
               <Menu
                 trigger={
                   <button type="button" className="flex items-center gap-2 rounded-full p-0.5 pr-1 hover:bg-mist sm:pr-3" aria-label="Account menu">
                     <Avatar user={user} size={32} />
                     <span className="hidden text-left sm:block">
-                      <span className="block text-[13px] font-bold leading-tight">{user.name}</span>
-                      <span className="block text-[11px] leading-tight text-ink-3">{user.title}</span>
+                      <span className="block text-[13px] font-bold leading-tight">{user.name || 'Staff'}</span>
+                      <span className="block text-[11px] leading-tight text-ink-3">{user.title || 'Staff'}</span>
                     </span>
                   </button>
                 }

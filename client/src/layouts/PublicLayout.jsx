@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
-import { Menu as MenuIcon, LayoutDashboard, LogOut, Heart, Package, Bell, ArrowRight, Mail, MapPin } from 'lucide-react';
+import { Menu as MenuIcon, LayoutDashboard, LogOut, Heart, Package, Bell, ArrowRight, MapPin } from 'lucide-react';
 import { Logo } from '@/components/brand/Logo';
-import { DemoMenu } from '@/components/demo/DemoMenu';
 import { Mascot } from '@/components/brand/Mascot';
 import { ButtonLink, IconButton } from '@/components/ui/Button';
 import { Drawer } from '@/components/ui/Overlay';
 import { Menu } from '@/components/ui/Menu';
 import { Avatar } from '@/components/ui/Misc';
 import { useCurrentUser } from '@/store/session';
+import { useDb } from '@/hooks/useData';
 import { signOut } from '@/services/auth';
 import { cn } from '@/lib/utils';
 
@@ -60,7 +60,6 @@ export function SiteHeader() {
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-2">
-          <DemoMenu />
           {user ? (
             <>
               <ButtonLink to={portal} variant="secondary" size="md" className="max-sm:hidden" leftIcon={LayoutDashboard}>
@@ -145,6 +144,9 @@ export function SiteHeader() {
 }
 
 export function SiteFooter() {
+  const db = useDb();
+  const locations = db.locations ?? [];
+  const activeCampus = (db.campuses ?? []).find((c) => c.active)?.name;
   const cols = [
     {
       title: 'Borrow',
@@ -182,14 +184,14 @@ export function SiteFooter() {
           <p className="mt-5 max-w-sm text-[15px] leading-relaxed text-white/70">
             See it. Chope it. Borrow it. The campus equipment loan service for students and staff.
           </p>
-          <ul className="mt-6 space-y-2.5 text-sm text-white/70">
-            <li className="flex items-center gap-2.5">
-              <MapPin className="size-4 text-butter-300" aria-hidden /> 4 collection points · North Campus
-            </li>
-            <li className="flex items-center gap-2.5">
-              <Mail className="size-4 text-butter-300" aria-hidden /> loans@demo.edu.sg
-            </li>
-          </ul>
+          {locations.length > 0 && (
+            <ul className="mt-6 space-y-2.5 text-sm text-white/70">
+              <li className="flex items-center gap-2.5">
+                <MapPin className="size-4 text-butter-300" aria-hidden /> {locations.length} collection {locations.length === 1 ? 'point' : 'points'}
+                {activeCampus ? ` · ${activeCampus}` : ''}
+              </li>
+            </ul>
+          )}
         </div>
         <div className="grid grid-cols-2 gap-8 sm:grid-cols-3">
           {cols.map((c) => (

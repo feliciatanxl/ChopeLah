@@ -8,7 +8,7 @@ import { ApiErrorBanner, ApiLoadingBlock } from '@/components/ui/ApiState';
 import { toast } from '@/store/toast';
 import { unitLiveStatus, holdingLoansForUnit } from '@/domain/availability';
 import { nextAssetTag } from '@/domain/inventory';
-import { CONDITIONS, conditionLabel } from '@/mocks/catalog';
+import { CONDITIONS, conditionLabel } from '@/domain/constants';
 import { formatDate, formatDateTime, formatRange, todayISO } from '@/lib/dates';
 import { cn } from '@/lib/utils';
 import { StaffHeader, Panel, tableCls, rowCls, tdCls, Th } from '@/features/staff/StaffUI';

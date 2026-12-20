@@ -248,7 +248,7 @@ export default function EquipmentFormPage() {
               </div>
             )}
             <p className="mt-4 flex items-start gap-2 text-[12px] text-ink-4">
-              <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden /> {isHttp ? 'Photos upload via short-lived pre-signed requests and are verified before saving.' : 'Demo stores photos in this browser. Production uploads go to S3 via a pre-signed URL.'}
+              <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden /> Uploaded photos are verified automatically before saving to the catalogue.
             </p>
           </Panel>
           <div className="flex gap-2 xl:sticky xl:top-20">

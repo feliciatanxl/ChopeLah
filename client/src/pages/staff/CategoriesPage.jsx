@@ -53,7 +53,7 @@ export default function CategoriesPage() {
         })}
       </ul>
       <p className="mt-6 flex items-start gap-2 text-[13px] text-ink-3">
-        <Info className="mt-0.5 size-4 shrink-0" aria-hidden /> Categories are fixed in this build so student navigation stays consistent. Adding or renaming categories is planned for the admin API (Part 3).
+        <Info className="mt-0.5 size-4 shrink-0" aria-hidden /> Standard equipment categories keep catalogue browsing consistent across all collection counters.
       </p>
     </div>
   );

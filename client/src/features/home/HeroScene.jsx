@@ -2,7 +2,6 @@ import { useEffect, useRef } from 'react';
 import { motion, useMotionValue, useSpring, useTransform, useReducedMotion } from 'motion/react';
 import { Mascot } from '@/components/brand/Mascot';
 import { artUrl } from '@/components/equipment/EquipmentImage';
-import { addDays, formatRange, nextWeekday, todayISO } from '@/lib/dates';
 
 function useLayer(sx, sy, depth) {
   return { x: useTransform(sx, (v) => v * depth), y: useTransform(sy, (v) => v * depth) };
@@ -46,9 +45,6 @@ export function HeroScene() {
       el.removeEventListener('pointerleave', onLeave);
     };
   }, [reduce, mx, my]);
-
-  const start = nextWeekday(addDays(todayISO(), 2));
-  const end = addDays(start, 2);
 
   const img = (src, style, alt = '') => <img src={artUrl(src)} alt={alt} draggable={false} className="absolute select-none" style={style} />;
 
@@ -135,12 +131,12 @@ export function HeroScene() {
           <div className="relative rounded-[10px] bg-butter-300 px-3 pb-2.5 pt-3 shadow-[0_10px_20px_-8px_rgba(10,16,32,0.45)]">
             <span className="absolute left-1/2 top-1.5 size-2 -translate-x-1/2 rounded-full bg-cobalt-500 ring-2 ring-butter-100" />
             <p className="mt-1 text-center font-display text-[clamp(9px,1.6vw,12px)] font-extrabold uppercase tracking-[0.14em] text-navy-900">Choped!</p>
-            <p className="text-center font-mono text-[clamp(8px,1.4vw,11px)] font-semibold text-navy-800">CAM-002</p>
+            <p className="text-center font-mono text-[clamp(8px,1.4vw,11px)] font-semibold text-navy-800">Campus Loan</p>
           </div>
         </motion.div>
       </motion.div>
 
-      {/* Context card: what a chope looks like */}
+      {/* Illustrative reservation card */}
       <motion.div
         style={front}
         initial={reduce ? false : { opacity: 0, y: 12 }}
@@ -155,10 +151,8 @@ export function HeroScene() {
             </svg>
           </span>
           <div className="min-w-0">
-            <p className="truncate text-[12px] font-bold text-ink sm:text-[13px]">Sony Alpha A6400</p>
-            <p className="truncate text-[11px] text-ink-3 sm:text-[12px]">
-              Ready · {formatRange(start, end).replace(/ \d{4}$/, '')}
-            </p>
+            <p className="truncate text-[12px] font-bold text-ink sm:text-[13px]">Campus equipment</p>
+            <p className="truncate text-[11px] text-ink-3 sm:text-[12px]">Check dates & reserve online</p>
           </div>
         </div>
       </motion.div>

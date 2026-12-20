@@ -5,7 +5,7 @@ import { Search, CornerDownLeft, Clock3 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useDb } from '@/hooks/useData';
 import { suggest } from '@/domain/catalogue';
-import { categoryById } from '@/mocks/catalog';
+import { categoryById } from '@/domain/constants';
 import { artUrl } from './EquipmentImage';
 
 const POPULAR = ['Camera', 'MacBook', 'Quest 3', 'Wireless mic', 'Raspberry Pi', 'Projector'];

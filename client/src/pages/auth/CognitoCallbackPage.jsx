@@ -49,7 +49,7 @@ export default function CognitoCallbackPage() {
   return (
     <div>
       <h1 className="text-[28px] font-extrabold leading-tight">Signing you in…</h1>
-      <p className="mt-2 text-[15px] text-ink-3">Verifying your Cognito session and campus access.</p>
+      <p className="mt-2 text-[15px] text-ink-3">Verifying your session and campus access.</p>
     </div>
   );
 }

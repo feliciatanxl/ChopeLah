@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Sparkles, X, Send, ArrowRight, RotateCcw } from 'lucide-react';
 import { Mascot } from '@/components/brand/Mascot';
 import { artUrl } from '@/components/equipment/EquipmentImage';
-import { categoryById } from '@/mocks/catalog';
+import { categoryById } from '@/domain/constants';
 import { FAQS } from '@/features/home/Faq';
 import { useDb } from '@/hooks/useData';
 import { useCurrentUser } from '@/store/session';

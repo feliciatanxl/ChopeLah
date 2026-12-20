@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Clapperboard, Cpu, PartyPopper, Mic, Palette, Glasses, ArrowRight, Package } from 'lucide-react';
 import { useDb } from '@/hooks/useData';
 import { modelAvailability } from '@/domain/availability';
-import { categoryById } from '@/mocks/catalog';
+import { categoryById } from '@/domain/constants';
 import { EquipmentImage } from '@/components/equipment/EquipmentImage';
 import { UnitDots } from '@/components/equipment/EquipmentCard';
 import { ButtonLink } from '@/components/ui/Button';

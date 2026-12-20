@@ -58,8 +58,8 @@ export default function DashboardPage() {
   return (
     <div>
       <StaffHeader
-        title={`${greeting()}, ${user.firstName}`}
-        description={`${formatDayDate(today)} · North Campus · ${pluralise(ls.pending, 'request')} and ${pluralise(ls.extensions, 'extension')} waiting, ${pluralise(sched.collections.filter((l) => l.start <= today).length, 'collection')} and ${pluralise(ls.dueToday, 'return')} due today.`}
+        title={`${greeting()}, ${user.firstName || user.name || 'Staff'}`}
+        description={`${formatDayDate(today)} · ${(db.campuses ?? []).find((c) => c.id === user?.campusId)?.name || 'Campus'} · ${pluralise(ls.pending, 'request')} and ${pluralise(ls.extensions, 'extension')} waiting, ${pluralise(sched.collections.filter((l) => l.start <= today).length, 'collection')} and ${pluralise(ls.dueToday, 'return')} due today.`}
         actions={
           <>
             <ButtonLink to="/staff/inventory/new" variant="secondary">

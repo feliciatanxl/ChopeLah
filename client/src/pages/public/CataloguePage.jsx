@@ -1,12 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useSearchParams, Link } from 'react-router';
 import { AnimatePresence, motion } from 'motion/react';
 import { SlidersHorizontal, LayoutGrid, List, X, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
 import { useCatalogueQuery, useDb, useRecent } from '@/hooks/useData';
-import { config } from '@/services';
 import { ApiErrorBanner } from '@/components/ui/ApiState';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
-import { filterCatalogue, parseFilters, SORTS, DURATIONS, activeFilterCount } from '@/domain/catalogue';
+import { parseFilters, SORTS, DURATIONS, activeFilterCount } from '@/domain/catalogue';
 import { earliestStart, latestStart } from '@/domain/availability';
 import { formatRange, diffDays, toSGDate, todayISO } from '@/lib/dates';
 import { cn } from '@/lib/utils';
@@ -19,8 +18,6 @@ import { Segmented, EmptyState } from '@/components/ui/Misc';
 import { Drawer } from '@/components/ui/Overlay';
 import { DateRangeField } from '@/components/ui/DatePicker';
 import { useCurrentUser } from '@/store/session';
-
-const PAGE_SIZE = 12;
 
 function useFilters() {
   const [sp, setSp] = useSearchParams();
@@ -58,7 +55,7 @@ function FilterPanel({ f, update, db, counts }) {
           {db.categories.map((c) => (
             <div key={c.id} className="flex items-center justify-between gap-2">
               <Checkbox checked={f.cats.includes(c.id)} onChange={() => toggle('cats', c.id)} label={c.name} />
-              <span className="num text-xs font-medium text-ink-4">{counts[c.id] ?? 0}</span>
+              {counts[c.id] !== undefined && <span className="num text-xs font-medium text-ink-4">{counts[c.id]}</span>}
             </div>
           ))}
         </div>
@@ -73,14 +70,16 @@ function FilterPanel({ f, update, db, counts }) {
           ))}
         </div>
       </fieldset>
-      <fieldset>
-        <legend className="mb-3 font-display text-[13px] font-bold uppercase tracking-[0.06em] text-ink-3">Collection point</legend>
-        <div className="space-y-2.5">
-          {db.locations.map((l) => (
-            <Checkbox key={l.id} checked={f.locs.includes(l.id)} onChange={() => toggle('locs', l.id)} label={l.name} description={l.room} />
-          ))}
-        </div>
-      </fieldset>
+      {db.locations.length > 0 && (
+        <fieldset>
+          <legend className="mb-3 font-display text-[13px] font-bold uppercase tracking-[0.06em] text-ink-3">Collection point</legend>
+          <div className="space-y-2.5">
+            {db.locations.map((l) => (
+              <Checkbox key={l.id} checked={f.locs.includes(l.id)} onChange={() => toggle('locs', l.id)} label={l.name} description={l.room} />
+            ))}
+          </div>
+        </fieldset>
+      )}
     </div>
   );
 }
@@ -174,33 +173,15 @@ export default function CataloguePage() {
   const user = useCurrentUser();
   const [f, update, clear] = useFilters();
   const [drawer, setDrawer] = useState(false);
-  const isHttp = config.apiMode === 'http';
-  const [mockLoading, setMockLoading] = useState(!isHttp);
   const catQuery = useCatalogueQuery(f);
   useDocumentTitle(f.q ? `“${f.q}” · Browse` : 'Browse equipment');
 
-  // Brief skeleton on first paint / filter change in mock mode so the transition reads as intentional.
-  const key = JSON.stringify({ ...f, view: undefined });
-  useEffect(() => {
-    if (isHttp) return undefined;
-    setMockLoading(true);
-    const t = setTimeout(() => setMockLoading(false), 220);
-    return () => clearTimeout(t);
-  }, [key, isHttp]);
-
-  const loading = isHttp ? catQuery.loading : mockLoading;
-  const rows = useMemo(() => (isHttp ? [] : filterCatalogue(db, f)), [db, f, isHttp]);
-  const counts = useMemo(() => {
-    if (isHttp) return catQuery.data?.categoryCounts ?? {};
-    const base = filterCatalogue(db, { ...f, cats: [] });
-    return base.reduce((acc, r) => ({ ...acc, [r.e.category]: (acc[r.e.category] ?? 0) + 1 }), {});
-  }, [db, f, isHttp, catQuery.data]);
-  const totalCount = isHttp ? (catQuery.data?.total ?? 0) : rows.length;
-  const pages = isHttp ? (catQuery.data?.pages ?? 1) : Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  const loading = catQuery.loading;
+  const counts = catQuery.data?.categoryCounts ?? {};
+  const totalCount = catQuery.data?.total ?? 0;
+  const pages = catQuery.data?.pages ?? 1;
   const page = Math.min(f.page, pages);
-  const visible = isHttp
-    ? (catQuery.data?.items ?? []).map((e) => ({ e, avail: e.avail ?? { total: 0, serviceable: 0, free: 0, maintenance: 0 } }))
-    : rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const visible = (catQuery.data?.items ?? []).map((e) => ({ e, avail: e.avail ?? { total: 0, serviceable: 0, free: 0, maintenance: 0 } }));
   const nActive = activeFilterCount(f);
   const today = todayISO();
   const title = f.cats.length === 1 ? db.categories.find((c) => c.id === f.cats[0])?.name : f.q ? `Results for “${f.q}”` : 'All equipment';
@@ -218,14 +199,16 @@ export default function CataloguePage() {
             <span className="text-ink-2">Browse</span>
           </nav>
           <h1 className="mt-2 text-[30px] font-extrabold leading-tight sm:text-[38px]">{title}</h1>
-          <p className="num mt-1.5 text-[15px] text-ink-3" aria-live="polite">
-            {totalCount} {totalCount === 1 ? 'model' : 'models'}
-            {dates?.end ? ` · availability for ${formatRange(dates.start, dates.end)}` : ''}
-          </p>
+          {!catQuery.error && (
+            <p className="num mt-1.5 text-[15px] text-ink-3" aria-live="polite">
+              {totalCount} {totalCount === 1 ? 'model' : 'models'}
+              {dates?.end ? ` · availability for ${formatRange(dates.start, dates.end)}` : ''}
+            </p>
+          )}
         </div>
         <SearchBox key={f.q} defaultValue={f.q} onSubmit={(q) => update({ q })} className="w-full lg:max-w-[420px]" placeholder="Search by name, brand or spec" />
       </div>
-      {catQuery.error && <ApiErrorBanner message={catQuery.error} onRetry={catQuery.retry} className="mt-4" />}
+      {catQuery.error && <ApiErrorBanner message="We couldn’t load the equipment catalogue. Please try again." onRetry={catQuery.retry} className="mt-4" />}
 
       <div className="scrollbar-none -mx-5 mt-6 flex gap-2 overflow-x-auto px-5 pb-1 sm:mx-0 sm:px-0" role="group" aria-label="Quick categories">
         <button type="button" onClick={() => update({ cats: [] })} aria-pressed={!f.cats.length} className={cn('h-10 shrink-0 rounded-xl px-4 font-display text-[13.5px] font-semibold ring-1 transition-colors', !f.cats.length ? 'bg-navy-900 text-white ring-navy-900' : 'bg-white text-ink-2 ring-line hover:ring-line-strong')}>
@@ -291,16 +274,24 @@ export default function CataloguePage() {
                 <li key={i}>{f.view === 'list' ? <div className="skeleton h-[124px] rounded-[20px]" /> : <EquipmentCardSkeleton />}</li>
               ))}
             </ul>
-          ) : visible.length === 0 ? (
+          ) : catQuery.error ? null : visible.length === 0 ? (
             <EmptyState
               mood="worried"
               prop="magnifier"
-              title="Nothing matches those filters"
-              description={f.start ? 'Everything that fits is choped for those dates. Try different dates or remove a filter.' : 'Try a broader search or clear some filters.'}
+              title={nActive > 0 || Boolean(f.q) ? 'Nothing matches those filters' : 'No equipment is currently available.'}
+              description={
+                nActive > 0 || Boolean(f.q)
+                  ? f.start
+                    ? 'Everything that fits is choped for those dates. Try different dates or remove a filter.'
+                    : 'Try a broader search or clear some filters.'
+                  : 'Check back soon or contact your campus loan counter for stock updates.'
+              }
               action={
-                <Button variant="secondary" onClick={clear}>
-                  Clear all filters
-                </Button>
+                nActive > 0 || Boolean(f.q) ? (
+                  <Button variant="secondary" onClick={clear}>
+                    Clear all filters
+                  </Button>
+                ) : null
               }
             />
           ) : (

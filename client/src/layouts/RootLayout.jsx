@@ -12,7 +12,7 @@ function useHashScroll() {
   }, [hash, pathname]);
 }
 
-/** Demo controls now live in each header (components/demo/DemoMenu.jsx) so they never cover content. */
+/** Application root wrapper: hash scrolling, skip link, assistant widget and notifications. */
 export function RootLayout() {
   useHashScroll();
   return (

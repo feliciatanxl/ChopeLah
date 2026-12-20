@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { MapPin, Info } from 'lucide-react';
 import { useDataStatus, useLookup, useMyLoans } from '@/hooks/useData';
-import { config } from '@/services';
 import { useApiData } from '@/store/apiData';
 import { ApiErrorBanner, ApiLoadingBlock } from '@/components/ui/ApiState';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
@@ -36,15 +35,14 @@ export default function LoansPage() {
   const loans = useMyLoans();
   const { loc } = useLookup();
   const [tab, setTab] = useState('current');
-  const isHttp = config.apiMode === 'http';
   const myLoansStatus = useDataStatus('myLoans');
   useDocumentTitle('My loans');
   const current = loans.filter((l) => l.status === 'on_loan').sort((a, b) => a.end.localeCompare(b.end));
   const collect = loans.filter((l) => ['approved', 'ready'].includes(l.status)).sort((a, b) => a.start.localeCompare(b.start));
   const rows = tab === 'current' ? current : collect;
 
-  if (isHttp && myLoansStatus.loading && !myLoansStatus.loaded) return <ApiLoadingBlock label="Loading your loans" />;
-  if (isHttp && myLoansStatus.error) return <ApiErrorBanner message={myLoansStatus.error} onRetry={() => useApiData.getState().ensureMyLoans(true)} />;
+  if (myLoansStatus.loading && !myLoansStatus.loaded) return <ApiLoadingBlock label="Loading your loans" />;
+  if (myLoansStatus.error) return <ApiErrorBanner message="Unable to retrieve your information. Please refresh the page." onRetry={() => useApiData.getState().ensureMyLoans(true)} />;
 
   return (
     <div>

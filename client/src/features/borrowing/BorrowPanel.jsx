@@ -78,7 +78,7 @@ export function BorrowPanel({ equipment, value, onChange, variant = 'panel', sho
       return;
     }
     if (user.role !== 'student') {
-      toast.info('Staff accounts can\u2019t borrow', { description: 'Use a student demo account to try the borrowing flow.' });
+      toast.info('Staff accounts can’t borrow', { description: 'Sign in with a student account to submit borrowing requests.' });
       return;
     }
     navigate(target);

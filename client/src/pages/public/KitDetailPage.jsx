@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { ChevronRight, Check, CircleExclamationPoint, ArrowRight } from 'lucide-react';
-import { useDb } from '@/hooks/useData';
+import { useDataStatus, useDb } from '@/hooks/useData';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useCurrentUser } from '@/store/session';
+import { useApiData } from '@/store/apiData';
+import { ApiErrorBanner, ApiLoadingBlock } from '@/components/ui/ApiState';
 import { earliestStart, latestStart, modelAvailability, nextAvailableRange, validateDates } from '@/domain/availability';
 import { formatRange, loanDays } from '@/lib/dates';
 import { cn } from '@/lib/utils';
@@ -35,6 +37,7 @@ export function useKitRows(kit, dates) {
 export default function KitDetailPage() {
   const { kitId } = useParams();
   const db = useDb();
+  const refStatus = useDataStatus('reference');
   const user = useCurrentUser();
   const navigate = useNavigate();
   const [sp, setSp] = useSearchParams();
@@ -43,8 +46,23 @@ export default function KitDetailPage() {
   const rows = useKitRows(kit, dates);
   const [unselected, setUnselected] = useState([]);
   useDocumentTitle(kit?.name ?? 'Kit');
+  const shell = cn(user?.role !== 'student' && 'container-page pt-6 sm:pt-8');
 
-  if (!kit) return <EmptyState title="Kit not found" action={<ButtonLink to="/kits">All kits</ButtonLink>} />;
+  if (refStatus.loading && !kit) return <div className={shell}><ApiLoadingBlock label="Loading project kit" /></div>;
+  if (refStatus.error && !kit) {
+    return (
+      <div className={shell}>
+        <ApiErrorBanner
+          message="We couldn’t load this project kit. Please try again."
+          onRetry={() => {
+            useApiData.getState().ensureReference(true);
+            useApiData.getState().ensurePublicEquipment(true);
+          }}
+        />
+      </div>
+    );
+  }
+  if (!kit) return <div className={shell}><EmptyState title="Kit not found" action={<ButtonLink to="/kits">All kits</ButtonLink>} /></div>;
 
   const selected = rows.filter((r) => r.eligible && !unselected.includes(r.e.id));
   const setDates = (v) => setSp(new URLSearchParams(Object.entries(v).filter(([, x]) => x)), { replace: true, preventScrollReset: true });

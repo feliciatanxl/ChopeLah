@@ -2,10 +2,12 @@ import { useMemo } from 'react';
 import { Link } from 'react-router';
 import { motion } from 'motion/react';
 import { ArrowRight, MapPin, Clock3 } from 'lucide-react';
-import { useDb } from '@/hooks/useData';
+import { useDataStatus, useDb } from '@/hooks/useData';
+import { useApiData } from '@/store/apiData';
 import { modelAvailability } from '@/domain/availability';
 import { ButtonLink } from '@/components/ui/Button';
-import { EquipmentCard } from '@/components/equipment/EquipmentCard';
+import { ApiErrorBanner } from '@/components/ui/ApiState';
+import { EquipmentCard, EquipmentCardSkeleton } from '@/components/equipment/EquipmentCard';
 import { artUrl } from '@/components/equipment/EquipmentImage';
 import { Mascot } from '@/components/brand/Mascot';
 import { HeroScene } from '@/features/home/HeroScene';
@@ -26,10 +28,12 @@ const reveal = {
 
 function Hero() {
   const db = useDb();
+  const eqStatus = useDataStatus('publicEquipment');
   const models = db.equipment.filter((e) => !e.archived).length;
   const units = db.units.length
     ? db.units.filter((u) => u.status !== 'retired').length
     : db.equipment.reduce((n, e) => n + (e.avail?.total ?? 0), 0);
+  const showLiveCounts = eqStatus.loaded && !eqStatus.error && models > 0;
   return (
     // overflow-x-clip (not hidden) so the search suggestions can extend below the section.
     <section className="relative overflow-x-clip pb-6 pt-3 sm:pt-8 lg:pb-10">
@@ -68,9 +72,11 @@ function Hero() {
         </motion.div>
         <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55, delay: 0.18 }} className="relative z-20 lg:col-start-1 lg:row-start-2 lg:self-start">
           <HeroSearch className="lg:mt-8" />
-          <p className="num mt-4 text-[13px] font-medium text-ink-3">
-            {models} models · {units} units · {db.locations.length} counters
-          </p>
+          {showLiveCounts && (
+            <p className="num mt-4 text-[13px] font-medium text-ink-3">
+              {models} models · {units} units{db.locations.length ? ` · ${db.locations.length} counters` : ''}
+            </p>
+          )}
         </motion.div>
       </div>
     </section>
@@ -92,6 +98,8 @@ const BENTO = [
 
 function CategoryDiscovery() {
   const db = useDb();
+  const eqStatus = useDataStatus('publicEquipment');
+  const showCounts = eqStatus.loaded && !eqStatus.error && db.equipment.length > 0;
   const stats = useMemo(() => {
     const out = {};
     db.categories.forEach((c) => {
@@ -130,9 +138,11 @@ function CategoryDiscovery() {
                 <div className={cn('relative z-10', wide ? 'max-w-[50%]' : 'max-w-full')} data-tile-text>
                   <h3 className="text-[18px] font-bold leading-tight sm:text-[20px]">{c.name}</h3>
                   {wide && <p className="mt-1.5 hidden text-sm text-ink-2 sm:block">{c.blurb}</p>}
-                  <p className="num mt-2 text-[13px] font-semibold text-ink-3">
-                    {s.models} models · <span className="text-success">{s.free} free</span>
-                  </p>
+                  {showCounts && (
+                    <p className="num mt-2 text-[13px] font-semibold text-ink-3">
+                      {s.models} models · <span className="text-success">{s.free} free</span>
+                    </p>
+                  )}
                 </div>
                 <img src={artUrl(c.art)} alt="" loading="lazy" data-tile-art className={cn('absolute object-contain transition-transform duration-500 ease-[cubic-bezier(.22,1,.36,1)] group-hover:-translate-y-1 group-hover:scale-[1.03]', b.img)} />
                 <span className="absolute bottom-5 left-5 grid size-9 place-items-center rounded-full bg-white text-ink opacity-0 shadow-sm transition-all duration-300 group-hover:opacity-100 sm:bottom-6 sm:left-6" aria-hidden>
@@ -149,6 +159,7 @@ function CategoryDiscovery() {
 
 function PopularEquipment() {
   const db = useDb();
+  const eqStatus = useDataStatus('publicEquipment');
   const today = todayISO();
   const items = useMemo(
     () =>
@@ -168,19 +179,37 @@ function PopularEquipment() {
           <h2 id="pop-title" className="mt-3 text-[34px] font-extrabold leading-[1.08] sm:text-[42px]">
             Popular equipment
           </h2>
-          <p className="mt-2 text-[14px] text-ink-3">Ranked by typical demand in the demo sample data · only items with a unit free today.</p>
+          <p className="mt-2 text-[14px] text-ink-3">Most requested campus equipment currently available for booking.</p>
         </div>
         <ButtonLink to="/browse?sort=popular" variant="secondary" rightIcon={ArrowRight} className="shrink-0" aria-label="View all equipment">
           View all
         </ButtonLink>
       </motion.div>
-      <ul className="mt-9 grid grid-cols-2 gap-x-4 gap-y-9 sm:gap-x-5 lg:grid-cols-4">
-        {items.map(({ e, a }, i) => (
-          <motion.li key={e.id} {...reveal} transition={{ ...reveal.transition, delay: (i % 4) * 0.05 }}>
-            <EquipmentCard equipment={e} avail={a} isNew={e.createdAt && diffDays(toSGDate(e.createdAt), today) <= 14} />
-          </motion.li>
-        ))}
-      </ul>
+      {eqStatus.loading && items.length === 0 ? (
+        <ul className="mt-9 grid grid-cols-2 gap-x-4 gap-y-9 sm:gap-x-5 lg:grid-cols-4" aria-busy="true" aria-label="Loading popular equipment">
+          {Array.from({ length: 4 }, (_, i) => (
+            <li key={i}><EquipmentCardSkeleton /></li>
+          ))}
+        </ul>
+      ) : eqStatus.error && items.length === 0 ? (
+        <ApiErrorBanner
+          message="We couldn’t load the equipment catalogue. Please try again."
+          onRetry={() => useApiData.getState().ensurePublicEquipment(true)}
+          className="mt-8"
+        />
+      ) : items.length === 0 ? (
+        <div className="mt-8 rounded-[24px] bg-white p-8 text-center text-sm text-ink-3 ring-1 ring-line">
+          No equipment is currently available.
+        </div>
+      ) : (
+        <ul className="mt-9 grid grid-cols-2 gap-x-4 gap-y-9 sm:gap-x-5 lg:grid-cols-4">
+          {items.map(({ e, a }, i) => (
+            <motion.li key={e.id} {...reveal} transition={{ ...reveal.transition, delay: (i % 4) * 0.05 }}>
+              <EquipmentCard equipment={e} avail={a} isNew={e.createdAt && diffDays(toSGDate(e.createdAt), today) <= 14} />
+            </motion.li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }
@@ -197,20 +226,24 @@ function FaqSection() {
           </h2>
           <div className="mt-8 rounded-[24px] bg-navy-900 p-6 text-white">
             <p className="font-display text-sm font-semibold uppercase tracking-[0.08em] text-butter-300">Collection points</p>
-            <ul className="mt-4 space-y-4">
-              {db.locations.map((l) => (
-                <li key={l.id} className="flex gap-3">
-                  <MapPin className="mt-0.5 size-4 shrink-0 text-cobalt-300" aria-hidden />
-                  <div className="min-w-0">
-                    <p className="text-[15px] font-semibold">{l.name}</p>
-                    <p className="text-[13px] text-white/60">{l.room}</p>
-                    <p className="mt-0.5 flex items-center gap-1.5 text-[13px] text-white/60">
-                      <Clock3 className="size-3.5" aria-hidden /> {l.hours}
-                    </p>
-                  </div>
-                </li>
-              ))}
-            </ul>
+            {db.locations.length === 0 ? (
+              <p className="mt-4 text-sm leading-relaxed text-white/70">Collection counter locations and opening hours appear here once campus services are connected.</p>
+            ) : (
+              <ul className="mt-4 space-y-4">
+                {db.locations.map((l) => (
+                  <li key={l.id} className="flex gap-3">
+                    <MapPin className="mt-0.5 size-4 shrink-0 text-cobalt-300" aria-hidden />
+                    <div className="min-w-0">
+                      <p className="text-[15px] font-semibold">{l.name}</p>
+                      <p className="text-[13px] text-white/60">{l.room}</p>
+                      <p className="mt-0.5 flex items-center gap-1.5 text-[13px] text-white/60">
+                        <Clock3 className="size-3.5" aria-hidden /> {l.hours}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </div>
         <div>

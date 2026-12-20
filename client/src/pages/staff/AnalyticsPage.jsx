@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { Download } from 'lucide-react';
-import { useDb } from '@/hooks/useData';
+import { useDataStatus, useDb } from '@/hooks/useData';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import { useApiData } from '@/store/apiData';
+import { ApiErrorBanner, ApiLoadingBlock } from '@/components/ui/ApiState';
 import { returnPunctuality, topCategories, topEquipment, utilisationByCategory, weeklyTrend } from '@/domain/stats';
 import { effectiveStatus } from '@/domain/availability';
 import { todayISO } from '@/lib/dates';
@@ -14,6 +16,8 @@ import { Segmented } from '@/components/ui/Misc';
 
 export default function AnalyticsPage() {
   const db = useDb();
+  const loansStatus = useDataStatus('staffLoans');
+  const invStatus = useDataStatus('staffInventory');
   const today = todayISO();
   const [range, setRange] = useState('60');
   useDocumentTitle('Analytics');
@@ -41,6 +45,18 @@ export default function AnalyticsPage() {
     ]);
     downloadFile(`chopelah-loans-${today}.csv`, csv);
   };
+
+  if ((loansStatus.loading || invStatus.loading) && !loansStatus.loaded) {
+    return <ApiLoadingBlock label="Loading analytics" />;
+  }
+  if (loansStatus.error || invStatus.error) {
+    return (
+      <ApiErrorBanner
+        message={loansStatus.error || invStatus.error}
+        onRetry={() => useApiData.getState().refreshAfterMutation(['all'])}
+      />
+    );
+  }
 
   return (
     <div>

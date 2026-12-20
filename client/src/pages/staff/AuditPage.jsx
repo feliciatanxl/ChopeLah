@@ -3,7 +3,6 @@ import { Link } from 'react-router';
 import { Search, Download, Lock } from 'lucide-react';
 import { useDataStatus, useDb } from '@/hooks/useData';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
-import { config } from '@/services';
 import { useApiData } from '@/store/apiData';
 import { ApiErrorBanner, ApiLoadingBlock } from '@/components/ui/ApiState';
 import { formatDateTime, todayISO } from '@/lib/dates';
@@ -23,7 +22,6 @@ export default function AuditPage() {
   const [role, setRole] = useState('');
   const [action, setAction] = useState('');
   const [page, setPage] = useState(1);
-  const isHttp = config.apiMode === 'http';
   const auditStatus = useDataStatus('staffAudit');
   useDocumentTitle('Audit logs');
   const actions = useMemo(() => [...new Set(db.audit.map((a) => a.action))].sort(), [db]);
@@ -56,7 +54,7 @@ export default function AuditPage() {
     <div>
       <StaffHeader title="Audit Logs" description="A chronological, read-only record of every change made in ChopeLah." actions={<Button variant="secondary" leftIcon={Download} onClick={exportCsv}>Export {rows.length} entries</Button>}>
         <p className="mt-2 inline-flex items-center gap-1.5 text-[12.5px] font-medium text-ink-3">
-          <Lock className="size-3.5" aria-hidden /> Entries can’t be edited or deleted. In production they are written by the API to an append-only DynamoDB table.
+          <Lock className="size-3.5" aria-hidden /> Entries can’t be edited or deleted. Every change is recorded in an append-only audit log.
         </p>
       </StaffHeader>
       <Panel>
@@ -77,8 +75,8 @@ export default function AuditPage() {
             <option value="system">Automation</option>
           </Select>
         </div>
-        {isHttp && auditStatus.error && <div className="p-4"><ApiErrorBanner message={auditStatus.error} onRetry={() => useApiData.getState().ensureStaffAudit(true)} /></div>}
-        {isHttp && auditStatus.loading && !auditStatus.loaded ? (
+        {auditStatus.error && <div className="p-4"><ApiErrorBanner message={auditStatus.error} onRetry={() => useApiData.getState().ensureStaffAudit(true)} /></div>}
+        {auditStatus.loading && !auditStatus.loaded ? (
           <div className="p-4"><ApiLoadingBlock label="Loading audit log" /></div>
         ) : (
         <div className="overflow-x-auto">

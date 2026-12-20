@@ -20,14 +20,14 @@ function StepVisual({ step }) {
           <Search className="size-4 text-ink-3" aria-hidden /> wireless mic<span className="h-4 w-px animate-pulse bg-cobalt-500" />
         </div>
         {[
-          ['mic-rode-wireless-go', 'Rode Wireless GO II', '3 of 5 free'],
-          ['mic-dji-mic-2', 'DJI Mic 2', '4 of 4 free'],
-        ].map(([art, name, n]) => (
+          ['mic-rode-wireless-go', 'Wireless audio kits', 'Cameras, mics & rigs'],
+          ['mic-dji-mic-2', 'Studio & field gear', 'Check live availability'],
+        ].map(([art, name, sub]) => (
           <div key={name} className="mt-2 flex items-center gap-3 rounded-xl px-1.5 py-1.5">
             <img src={artUrl(art)} alt="" className="size-12 rounded-lg bg-butter-100 object-contain p-1" />
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-bold">{name}</p>
-              <p className="text-xs font-medium text-success">{n}</p>
+              <p className="text-xs font-medium text-cobalt-700">{sub}</p>
             </div>
           </div>
         ))}
@@ -36,7 +36,7 @@ function StepVisual({ step }) {
   if (step === 2)
     return (
       <div className="w-full max-w-[330px] rounded-2xl bg-white p-4 shadow-lg ring-1 ring-line">
-        <p className="font-display text-sm font-bold">June</p>
+        <p className="font-display text-sm font-bold">Select borrowing dates</p>
         <div className="mt-3 grid grid-cols-7 gap-1 text-center text-xs font-semibold">
           {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => (
             <span key={i} className="text-ink-4">{d}</span>
@@ -53,28 +53,28 @@ function StepVisual({ step }) {
             );
           })}
         </div>
-        <p className="mt-3 rounded-lg bg-success-soft px-3 py-2 text-xs font-semibold text-success">2 units free for 9 – 11 Jun</p>
+        <p className="mt-3 rounded-lg bg-success-soft px-3 py-2 text-xs font-semibold text-success">Availability verified for your selected days</p>
       </div>
     );
   if (step === 3)
     return (
       <div className="w-full max-w-[300px] rounded-[22px] bg-white p-4 shadow-lg ring-1 ring-line">
         <div className="flex items-center justify-between">
-          <span className="font-mono text-xs font-semibold text-ink-3">CL-7KQ2MX</span>
+          <span className="font-mono text-xs font-semibold text-ink-3">Collection Pass</span>
           <span className="rounded-md bg-cobalt-50 px-2 py-0.5 text-[11px] font-bold text-cobalt-700">Ready</span>
         </div>
         <div className="mt-3 flex items-center gap-3">
           <img src={artUrl('camera-canon-r50')} alt="" className="size-14 rounded-xl bg-cobalt-50 object-contain p-1" />
           <div>
-            <p className="text-sm font-bold">Canon EOS R50</p>
-            <p className="flex items-center gap-1 text-xs text-ink-3"><MapPin className="size-3" aria-hidden />Media Loan Counter</p>
+            <p className="text-sm font-bold">Approved Equipment</p>
+            <p className="flex items-center gap-1 text-xs text-ink-3"><MapPin className="size-3" aria-hidden />Campus Collection Counter</p>
           </div>
         </div>
         <div className="perforation my-3 h-3 text-porcelain" />
         <div className="flex items-center justify-between">
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-4">Show at counter</p>
-            <p className="font-mono text-base font-bold">CAM-006</p>
+            <p className="font-mono text-sm font-bold">Digital QR Pass</p>
           </div>
           <QrCode className="size-14 text-navy-900" strokeWidth={1.3} aria-hidden />
         </div>
@@ -85,15 +85,15 @@ function StepVisual({ step }) {
       <div className="flex items-start gap-3 rounded-2xl bg-white p-3.5 shadow-lg ring-1 ring-line">
         <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-warning-soft text-warning"><Bell className="size-4" aria-hidden /></span>
         <div>
-          <p className="text-sm font-bold">Return tomorrow · Canon EOS R50</p>
-          <p className="text-xs text-ink-3">Bring it to the Media Loan Counter by 5:30 pm.</p>
+          <p className="text-sm font-bold">Return reminder</p>
+          <p className="text-xs text-ink-3">We’ll remind you in the portal before your loan is due back.</p>
         </div>
       </div>
       <div className="ml-8 flex items-start gap-3 rounded-2xl bg-white p-3.5 shadow-md ring-1 ring-line">
         <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-success-soft text-success"><Check className="size-4" aria-hidden /></span>
         <div>
           <p className="text-sm font-bold">Returned on time</p>
-          <p className="text-xs text-ink-3">Shiok! Thanks for looking after it.</p>
+          <p className="text-xs text-ink-3">Shiok! Staff verify condition and close your loan.</p>
         </div>
       </div>
     </div>

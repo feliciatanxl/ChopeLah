@@ -64,7 +64,7 @@ export function BorrowTicket({ loan, className, compact = false }) {
           </div>
           <div>
             <dt className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-ink-4"><UserRound className="size-3.5" aria-hidden />Borrower</dt>
-            <dd className="mt-1 truncate text-[15px] font-semibold text-ink">{borrower?.name}</dd>
+            <dd className="mt-1 truncate text-[15px] font-semibold text-ink">{borrower?.name || loan.userName || '—'}</dd>
           </div>
           <div>
             <dt className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-ink-4"><Clock3 className="size-3.5" aria-hidden />Duration</dt>
@@ -72,10 +72,12 @@ export function BorrowTicket({ loan, className, compact = false }) {
           </div>
           <div className="col-span-2">
             <dt className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-ink-4"><MapPin className="size-3.5" aria-hidden />Collection point</dt>
-            <dd className="mt-1 text-[15px] font-semibold text-ink">{location?.name}</dd>
-            <dd className="text-[13px] text-ink-3">
-              {location?.room} · {location?.hours}
-            </dd>
+            <dd className="mt-1 text-[15px] font-semibold text-ink">{location?.name ?? loan.locationId ?? '—'}</dd>
+            {(location?.room || location?.hours) && (
+              <dd className="text-[13px] text-ink-3">
+                {[location.room, location.hours].filter(Boolean).join(' · ')}
+              </dd>
+            )}
           </div>
         </dl>
         {!compact && (

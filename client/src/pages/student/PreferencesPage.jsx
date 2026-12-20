@@ -14,8 +14,12 @@ export default function PreferencesPage() {
   useDocumentTitle('Preferences');
   const pref = { subscriptions: [], collectionReminders: true, returnReminders: true, email: true, push: true, ...(db.preferences[user.id] ?? {}) };
   const save = async (patch, msg = 'Preferences saved') => {
-    await api.updatePreferences(patch);
-    toast.success(msg, { duration: 2000 });
+    try {
+      await api.updatePreferences(patch);
+      toast.success(msg, { duration: 2000 });
+    } catch (e) {
+      toast.error(e.message || 'Unable to update preferences right now.');
+    }
   };
   const toggleSub = (id) => {
     const on = pref.subscriptions.includes(id);
@@ -37,10 +41,10 @@ export default function PreferencesPage() {
         <div className="p-5 sm:p-6">
           <h2 className="font-display text-base font-bold">Channels</h2>
           <div className="mt-4 space-y-5">
-            <Switch checked={pref.email} onChange={(v) => save({ email: v })} label="Email" description={`Sent to ${user.email}`} />
+            <Switch checked={pref.email} onChange={(v) => save({ email: v })} label="Email" description={user?.email ? `Sent to ${user.email}` : 'Sent to your school email'} />
             <Switch checked={pref.push} onChange={(v) => save({ push: v })} label="In-app notifications" description="Shown in the bell menu." />
           </div>
-          <p className="mt-4 text-[12.5px] text-ink-4">Demo: delivery is simulated. Email will be sent by Amazon SNS/SES once the backend is connected.</p>
+          <p className="mt-4 text-[12.5px] text-ink-4">Changes take effect for future loan updates and notifications.</p>
         </div>
         <div className="p-5 sm:p-6">
           <h2 className="font-display text-base font-bold">New equipment alerts</h2>

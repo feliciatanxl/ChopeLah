@@ -2,9 +2,11 @@ import { useMemo } from 'react';
 import { Link } from 'react-router';
 import { motion } from 'motion/react';
 import { ArrowRight, QrCode, TriangleExclamationPoint, Clock3 } from 'lucide-react';
-import { useDb, useFavourites, useMyLoans, useRecent } from '@/hooks/useData';
+import { useDataStatus, useDb, useFavourites, useMyLoans, useRecent } from '@/hooks/useData';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useCurrentUser } from '@/store/session';
+import { useApiData } from '@/store/apiData';
+import { ApiErrorBanner } from '@/components/ui/ApiState';
 import { modelAvailability } from '@/domain/availability';
 import { diffDays, dueLabel, formatDayDate, greeting, todayISO } from '@/lib/dates';
 import { pluralise } from '@/lib/utils';
@@ -51,6 +53,8 @@ export default function StudentHomePage() {
   const db = useDb();
   const user = useCurrentUser();
   const loans = useMyLoans();
+  const loansStatus = useDataStatus('myLoans');
+  const meStatus = useDataStatus('me');
   const favs = useFavourites();
   const recent = useRecent();
   const today = todayISO();
@@ -61,8 +65,10 @@ export default function StudentHomePage() {
   const active = loans.filter((l) => l.eff === 'on_loan').sort((a, b) => a.end.localeCompare(b.end));
   const pending = loans.filter((l) => l.status === 'pending');
   const nextReturn = active[0];
+  const hasLoadError = Boolean(loansStatus.error || meStatus.error);
 
   const summary = (() => {
+    if (hasLoadError) return 'Unable to load all of your loan details right now.';
     const bits = [];
     if (overdue.length) bits.push(`${pluralise(overdue.length, 'item')} overdue`);
     if (toCollect.length) bits.push(`${pluralise(toCollect.length, 'item')} to collect`);
@@ -78,7 +84,7 @@ export default function StudentHomePage() {
     const mine = new Set(loans.filter((l) => ['pending', 'approved', 'ready', 'on_loan'].includes(l.status)).map((l) => l.equipmentId));
     return db.equipment
       .filter((e) => !e.archived && seenCats.has(e.category) && !mine.has(e.id))
-      .map((e) => ({ e, a: modelAvailability(db, e.id) }))
+      .map((e) => ({ e, a: e.avail ?? modelAvailability(db, e.id) }))
       .filter((x) => x.a.free > 0)
       .sort((a, b) => b.e.popularity - a.e.popularity)
       .slice(0, 4);
@@ -93,7 +99,7 @@ export default function StudentHomePage() {
         <div className="relative z-10 max-w-xl">
           <p className="text-sm font-semibold text-butter-300">{formatDayDate(today)}</p>
           <h1 className="mt-2 text-[30px] font-extrabold leading-tight text-white sm:text-[38px]">
-            {greeting()}, {user.firstName}.
+            {greeting()}, {user.firstName || user.name || 'Student'}.
           </h1>
           <p className="mt-2 text-[16px] text-white/75">{summary}</p>
           <SearchBox size="md" className="mt-6 max-w-md" inputClassName="ring-0" placeholder="What do you need next?" />
@@ -101,6 +107,13 @@ export default function StudentHomePage() {
         <Mascot size={170} mood={overdue.length ? 'worried' : 'happy'} pose={overdue.length ? 'idle' : 'wave'} prop={overdue.length ? 'clock' : 'none'} className="absolute -bottom-5 right-6 hidden md:block lg:right-12" />
         <div className="absolute -right-20 -top-24 size-72 rounded-full bg-cobalt-500/40" aria-hidden />
       </div>
+
+      {hasLoadError && (
+        <ApiErrorBanner
+          message="Unable to retrieve your information. Please refresh the page."
+          onRetry={() => useApiData.getState().refreshAfterMutation(['all'])}
+        />
+      )}
 
       {/* Overdue takes priority over everything */}
       {overdue.length > 0 && (

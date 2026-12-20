@@ -1,12 +1,10 @@
 import { Link, useParams } from 'react-router';
 import { ChevronRight, MessageSquareText, Info, ShieldCheck, RotateCcw } from 'lucide-react';
-import { useDb, useLoanDetailQuery, useLookup } from '@/hooks/useData';
+import { useLoanDetailQuery, useLookup } from '@/hooks/useData';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
-import { useCurrentUser } from '@/store/session';
-import { config } from '@/services';
 import { ApiErrorBanner, ApiLoadingBlock } from '@/components/ui/ApiState';
 import { effectiveStatus } from '@/domain/availability';
-import { conditionLabel } from '@/mocks/catalog';
+import { conditionLabel } from '@/domain/constants';
 import { formatDateTime, formatDayDate, formatRange } from '@/lib/dates';
 import { Card, EmptyState } from '@/components/ui/Misc';
 import { ButtonLink } from '@/components/ui/Button';
@@ -19,27 +17,20 @@ import { PROJECT_TYPES } from './BorrowPage';
 
 export default function LoanDetailPage() {
   const { loanId } = useParams();
-  const db = useDb();
-  const user = useCurrentUser();
   const { eq, loc } = useLookup();
-  const isHttp = config.apiMode === 'http';
   const detailQuery = useLoanDetailQuery(loanId);
-  const loan = isHttp ? detailQuery.data?.loan : db.loans.find((l) => l.id === loanId && l.userId === user.id);
+  const loan = detailQuery.data?.loan ?? null;
   useDocumentTitle(loan ? `${loan.id}` : 'Loan');
-  if (isHttp && detailQuery.loading && !loan) return <ApiLoadingBlock label="Loading loan details" />;
-  if (isHttp && detailQuery.error && !loan) return <ApiErrorBanner message={detailQuery.error} onRetry={detailQuery.retry} />;
+  if (detailQuery.loading && !loan) return <ApiLoadingBlock label="Loading loan details" />;
+  if (detailQuery.error && !loan) return <ApiErrorBanner message="Unable to retrieve your information. Please refresh the page." onRetry={detailQuery.retry} />;
   if (!loan) return <EmptyState title="We couldn’t find that loan" description="It may belong to another account." action={<ButtonLink to="/app/loans">My loans</ButtonLink>} />;
 
-  const e = (isHttp ? detailQuery.data?.equipment : null) ?? eq(loan.equipmentId) ?? { id: loan.equipmentId, name: loan.equipmentId, category: 'cameras', accessories: [] };
+  const e = detailQuery.data?.equipment ?? eq(loan.equipmentId) ?? { id: loan.equipmentId, name: loan.equipmentId, category: 'cameras', accessories: [] };
   const l = loc(loan.locationId) ?? { id: loan.locationId, name: loan.locationId, room: '', hours: '' };
   const st = effectiveStatus(loan);
   const head = loanHeadline(loan);
   const isRequest = ['pending', 'rejected', 'cancelled'].includes(loan.status);
-  const groupSiblings = isHttp
-    ? (detailQuery.data?.siblings ?? [])
-    : loan.groupId
-      ? db.loans.filter((x) => x.groupId === loan.groupId && x.id !== loan.id)
-      : [];
+  const groupSiblings = detailQuery.data?.siblings ?? [];
 
   return (
     <div>

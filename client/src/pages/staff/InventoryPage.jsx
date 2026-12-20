@@ -8,7 +8,7 @@ import { useApiData } from '@/store/apiData';
 import { ApiErrorBanner, ApiLoadingBlock } from '@/components/ui/ApiState';
 import { toast } from '@/store/toast';
 import { unitLiveStatus } from '@/domain/availability';
-import { conditionLabel } from '@/mocks/catalog';
+import { conditionLabel } from '@/domain/constants';
 import { cn, downloadFile, toCSV } from '@/lib/utils';
 import { todayISO } from '@/lib/dates';
 import { StaffHeader, Panel, Th, sortRows, TablePager, EquipmentCell, tableCls, rowCls, tdCls } from '@/features/staff/StaffUI';

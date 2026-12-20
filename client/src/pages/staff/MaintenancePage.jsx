@@ -6,7 +6,7 @@ import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { api } from '@/services';
 import { toast } from '@/store/toast';
 import { diffDays, formatDate, todayISO } from '@/lib/dates';
-import { conditionLabel } from '@/mocks/catalog';
+import { conditionLabel } from '@/domain/constants';
 import { cn } from '@/lib/utils';
 import { StaffHeader, Panel, EquipmentCell, tableCls, rowCls, tdCls, Th } from '@/features/staff/StaffUI';
 import { Button } from '@/components/ui/Button';

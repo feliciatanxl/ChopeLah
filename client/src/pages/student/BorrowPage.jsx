@@ -8,10 +8,10 @@ import { ArrowLeft, ArrowRight, MapPin, Clock3, PackageOpen, ShieldCheck, Pencil
 import { useDb, useEquipment, useEquipmentDetailQuery, useMyLoans } from '@/hooks/useData';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
-import { api, config } from '@/services';
+import { api } from '@/services';
 import { ApiErrorBanner, ApiLoadingBlock } from '@/components/ui/ApiState';
 import { toast } from '@/store/toast';
-import { modelAvailability, validateDates } from '@/domain/availability';
+import { validateDates } from '@/domain/availability';
 import { formatDayDate, formatRange, loanDays, todayISO } from '@/lib/dates';
 import { cn } from '@/lib/utils';
 import { Button, ButtonLink } from '@/components/ui/Button';
@@ -123,11 +123,10 @@ export default function BorrowPage() {
   const db = useDb();
   const myLoans = useMyLoans();
   const navigate = useNavigate();
-  const mockEq = useEquipment(id);
-  const isHttp = config.apiMode === 'http';
   const [dates, setDates] = useState({ start: sp.get('start') ?? '', end: sp.get('end') ?? '' });
   const detailQuery = useEquipmentDetailQuery(id, dates);
-  const eq = isHttp ? (detailQuery.data?.equipment ?? mockEq) : mockEq;
+  const fallbackEq = useEquipment(id);
+  const eq = detailQuery.data?.equipment ?? fallbackEq;
   const isWide = useMediaQuery('(min-width: 768px)');
   const [step, setStep] = useState(sp.get('start') && sp.get('end') ? 1 : 0);
   const [agree, setAgree] = useState(false);
@@ -140,17 +139,15 @@ export default function BorrowPage() {
   const form = useForm({ resolver: zodResolver(detailsSchema(needsSupervisor)), defaultValues: { purpose: '', type: '', title: '', module: '', supervisor: '' }, mode: 'onTouched' });
   const { register, formState, handleSubmit, getValues } = form;
 
-  if (isHttp && detailQuery.loading && !eq) return <ApiLoadingBlock label="Loading equipment" />;
-  if (isHttp && detailQuery.error && !eq) return <ApiErrorBanner message={detailQuery.error} onRetry={detailQuery.retry} />;
+  if (created) return <Success loan={created.loan} eq={created.eq} />;
+  if (detailQuery.loading && !eq) return <ApiLoadingBlock label="Loading equipment" />;
+  if (detailQuery.error && !eq) return <ApiErrorBanner message="We couldn’t load this equipment. Please try again." onRetry={detailQuery.retry} />;
   if (!eq || eq.archived) return <EmptyState title="That item isn’t available to borrow" action={<ButtonLink to="/browse">Browse equipment</ButtonLink>} />;
-  if (created) return <Success loan={created} eq={eq} />;
 
   const cat = db.categories.find((c) => c.id === eq.category) ?? { id: eq.category, short: eq.category, tint: '#EEF1F7' };
   const loc = db.locations.find((l) => l.id === eq.location) ?? { id: eq.location, name: eq.location, short: eq.location, room: '', hours: '', directions: '' };
   const dateErrors = dates.start && dates.end ? validateDates({ ...dates, maxLoanDays: eq.maxLoanDays }, db.settings) : ['Choose both dates'];
-  const avail = isHttp
-    ? (detailQuery.data?.equipment?.avail ?? eq.avail ?? { free: 0, total: 0 })
-    : modelAvailability(db, eq.id, dates.start || undefined, dates.end || undefined);
+  const avail = detailQuery.data?.equipment?.avail ?? eq.avail ?? { free: 0, total: 0 };
   const datesOk = dateErrors.length === 0 && avail.free > 0;
   const myOverdue = myLoans.some((l) => l.eff === 'overdue' || (l.status === 'on_loan' && l.end < todayISO()));
 
@@ -166,7 +163,7 @@ export default function BorrowPage() {
         purpose: v.purpose,
         project: { title: v.title, module: v.module, supervisor: v.supervisor, type: v.type },
       });
-      setCreated(loan);
+      setCreated({ loan, eq });
       window.scrollTo({ top: 0 });
     } catch (e) {
       setSubmitError(e.message);
@@ -230,14 +227,14 @@ export default function BorrowPage() {
                   </FormField>
                   <div className="grid gap-5 sm:grid-cols-2">
                     <FormField label="Project title" optional error={formState.errors.title?.message}>
-                      {(p) => <Input {...p} {...register('title')} placeholder="e.g. Kopi O Kosong" />}
+                      {(p) => <Input {...p} {...register('title')} placeholder="Enter a project title" />}
                     </FormField>
                     <FormField label="Module code / CCA" optional error={formState.errors.module?.message}>
-                      {(p) => <Input {...p} {...register('module')} placeholder="e.g. IT2165" />}
+                      {(p) => <Input {...p} {...register('module')} placeholder="Enter module code or CCA" />}
                     </FormField>
                   </div>
                   <FormField label="Supervising lecturer" optional={!needsSupervisor} hint={needsSupervisor ? 'Required for this item.' : undefined} error={formState.errors.supervisor?.message}>
-                    {(p) => <Input {...p} {...register('supervisor')} placeholder="e.g. Ms Lee Hui Min" />}
+                    {(p) => <Input {...p} {...register('supervisor')} placeholder="Enter supervising lecturer name" />}
                   </FormField>
                   <button type="submit" className="hidden" aria-hidden tabIndex={-1} />
                 </form>

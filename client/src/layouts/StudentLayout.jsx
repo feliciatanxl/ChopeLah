@@ -3,7 +3,6 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { House, Search, Heart, Inbox, Package, RotateCcwClock, Bell, UserRound, SlidersHorizontal, CircleQuestionMark, LogOut, Menu as MenuIcon, LayoutGrid } from 'lucide-react';
 import { motion } from 'motion/react';
 import { Logo } from '@/components/brand/Logo';
-import { DemoMenu } from '@/components/demo/DemoMenu';
 import { Mascot } from '@/components/brand/Mascot';
 import { Avatar } from '@/components/ui/Misc';
 import { Menu } from '@/components/ui/Menu';
@@ -138,22 +137,21 @@ export function StudentLayout() {
             </Link>
             <SearchBox size="sm" className="max-w-[460px] flex-1" placeholder="Search equipment" />
             <div className="ml-auto flex items-center gap-1.5">
-              <DemoMenu />
               <IconButton label={`Notifications${unread ? `, ${unread} unread` : ''}`} icon={Bell} badge={unread} onClick={() => navigate('/app/notifications')} />
               <Menu
                 trigger={
                   <button type="button" className="flex items-center gap-2.5 rounded-full p-0.5 pr-1 transition-colors hover:bg-mist sm:pr-3" aria-label="Account menu">
                     <Avatar user={user} size={34} />
                     <span className="hidden text-left sm:block">
-                      <span className="block text-[13px] font-bold leading-tight">{user.firstName}</span>
-                      <span className="block text-[11px] leading-tight text-ink-3">{user.studentId}</span>
+                      <span className="block text-[13px] font-bold leading-tight">{user.firstName || user.name || 'Student'}</span>
+                      {user.studentId && <span className="block text-[11px] leading-tight text-ink-3">{user.studentId}</span>}
                     </span>
                   </button>
                 }
                 header={
                   <div className="px-3 pb-2 pt-2">
-                    <p className="text-sm font-bold">{user.name}</p>
-                    <p className="truncate text-xs text-ink-3">{user.course}</p>
+                    <p className="text-sm font-bold">{user.name || 'Student'}</p>
+                    {(user.course || user.email) && <p className="truncate text-xs text-ink-3">{user.course || user.email}</p>}
                   </div>
                 }
                 items={[{ type: 'separator' }, ...accountItems]}
@@ -196,8 +194,8 @@ export function StudentLayout() {
         <div className="flex items-center gap-3 border-b border-line px-6 py-4">
           <Avatar user={user} size={40} />
           <div className="min-w-0">
-            <p className="truncate text-sm font-bold">{user.name}</p>
-            <p className="truncate text-xs text-ink-3">{user.studentId}</p>
+            <p className="truncate text-sm font-bold">{user.name || 'Student'}</p>
+            {(user.studentId || user.email) && <p className="truncate text-xs text-ink-3">{user.studentId || user.email}</p>}
           </div>
         </div>
         <div className="p-3">{sidebar(() => setDrawer(false))}</div>

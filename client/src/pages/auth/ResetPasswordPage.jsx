@@ -3,7 +3,7 @@ import { Navigate, useLocation, useNavigate } from 'react-router';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Lock, Check } from 'lucide-react';
+import { Lock, Check, TriangleExclamationPoint } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { FormField, Input } from '@/components/ui/Field';
 import { completePasswordReset } from '@/services/auth';
@@ -11,7 +11,7 @@ import { toast } from '@/store/toast';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { cn } from '@/lib/utils';
 
-/** Mirrors the default Cognito password policy. */
+/** Password strength rules for account security. */
 export const PASSWORD_RULES = [
   { id: 'len', label: 'At least 8 characters', test: (s) => s.length >= 8 },
   { id: 'upper', label: 'An uppercase letter', test: (s) => /[A-Z]/.test(s) },
@@ -47,12 +47,18 @@ export default function ResetPasswordPage() {
   const { state } = useLocation();
   const navigate = useNavigate();
   const [show] = useState(false);
+  const [formError, setFormError] = useState('');
   const { register, handleSubmit, formState, watch } = useForm({ resolver: zodResolver(schema), defaultValues: { password: '', confirm: '' } });
   if (!state?.verified) return <Navigate to="/forgot-password" replace />;
-  const onSubmit = async () => {
-    await completePasswordReset();
-    toast.success('Password updated (simulated)', { description: 'Use a demo account to continue — passwords aren’t stored in demo mode.' });
-    navigate('/sign-in');
+  const onSubmit = async (values) => {
+    setFormError('');
+    try {
+      await completePasswordReset(values.password);
+      toast.success('Password updated', { description: 'You can now sign in with your new password.' });
+      navigate('/sign-in');
+    } catch (e) {
+      setFormError(e.message || 'Password recovery is temporarily unavailable. Please try again later.');
+    }
   };
   return (
     <div>
@@ -70,6 +76,12 @@ export default function ResetPasswordPage() {
         <FormField label="Confirm password" error={formState.errors.confirm?.message}>
           {(p) => <Input {...p} {...register('confirm')} type="password" autoComplete="new-password" icon={Lock} size="lg" />}
         </FormField>
+        {formError && (
+          <div role="alert" className="flex items-start gap-2.5 rounded-xl bg-warning-soft px-3.5 py-3 text-[13px] font-medium text-warning">
+            <TriangleExclamationPoint className="mt-px size-4 shrink-0" aria-hidden />
+            {formError}
+          </div>
+        )}
         <Button type="submit" size="lg" className="w-full" loading={formState.isSubmitting}>
           Update password
         </Button>

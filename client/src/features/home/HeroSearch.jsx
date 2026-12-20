@@ -8,7 +8,7 @@ import { useDb } from '@/hooks/useData';
 import { useComboboxNavigation } from '@/hooks/useComboboxNavigation';
 import { suggest } from '@/domain/catalogue';
 import { artUrl } from '@/components/equipment/EquipmentImage';
-import { categoryById } from '@/mocks/catalog';
+import { categoryById } from '@/domain/constants';
 import { cn } from '@/lib/utils';
 
 /** Keyword + dates search that carries everything into the catalogue URL. */

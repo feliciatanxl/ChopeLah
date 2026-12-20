@@ -1,7 +1,8 @@
 import { Link } from 'react-router';
 import { Clock3, MapPin, ArrowRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { categoryById, locationById } from '@/mocks/catalog';
+import { categoryById } from '@/domain/constants';
+import { useLookup } from '@/hooks/useData';
 import { AvailabilityBadge, Badge } from '@/components/ui/Badge';
 import { EquipmentImage } from './EquipmentImage';
 import { FavouriteButton } from './FavouriteButton';
@@ -26,6 +27,7 @@ function detailHref(eq, dates) {
 }
 
 export function EquipmentCard({ equipment: eq, avail, dates, isNew, className, priority }) {
+  const { loc } = useLookup();
   const cat = categoryById[eq.category];
   return (
     <article className={cn('group relative', className)}>
@@ -44,7 +46,7 @@ export function EquipmentCard({ equipment: eq, avail, dates, isNew, className, p
           <div className="pointer-events-none absolute inset-x-3 bottom-3 flex translate-y-2 items-center justify-between rounded-xl bg-white/95 px-3 py-2 text-[12px] font-medium text-ink-2 opacity-0 shadow-sm ring-1 ring-black/5 backdrop-blur transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100">
             <span className="flex items-center gap-1.5 truncate">
               <MapPin className="size-3.5 shrink-0 text-ink-4" aria-hidden />
-              {locationById[eq.location]?.short}
+              {loc(eq.location)?.short ?? eq.location}
             </span>
             <span className="flex items-center gap-1 font-semibold text-cobalt-600">
               View <ArrowRight className="size-3.5" aria-hidden />
@@ -76,6 +78,7 @@ export function EquipmentCard({ equipment: eq, avail, dates, isNew, className, p
 }
 
 export function EquipmentRow({ equipment: eq, avail, dates }) {
+  const { loc } = useLookup();
   const cat = categoryById[eq.category];
   return (
     <article className="group relative flex items-center gap-4 rounded-[20px] bg-white p-3 ring-1 ring-line transition-shadow hover:shadow-md sm:gap-5">
@@ -95,7 +98,7 @@ export function EquipmentRow({ equipment: eq, avail, dates }) {
             <Clock3 className="size-3.5 text-ink-4" aria-hidden /> Up to {eq.maxLoanDays} days
           </span>
           <span className="flex items-center gap-1">
-            <MapPin className="size-3.5 text-ink-4" aria-hidden /> {locationById[eq.location]?.short}
+            <MapPin className="size-3.5 text-ink-4" aria-hidden /> {loc(eq.location)?.short ?? eq.location}
           </span>
         </div>
       </div>

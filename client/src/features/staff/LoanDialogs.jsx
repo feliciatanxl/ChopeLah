@@ -5,7 +5,7 @@ import { handoverBlocker } from '@/domain/availability';
 import { api } from '@/services';
 import { toast } from '@/store/toast';
 import { useLookup } from '@/hooks/useData';
-import { CONDITIONS } from '@/mocks/catalog';
+import { CONDITIONS } from '@/domain/constants';
 import { formatDayDate, diffDays, todayISO } from '@/lib/dates';
 import { Modal } from '@/components/ui/Overlay';
 import { Button } from '@/components/ui/Button';

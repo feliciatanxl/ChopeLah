@@ -21,7 +21,7 @@ const MODES = {
   loans: { title: 'Active Loans', desc: 'Everything currently out with students.', match: (l) => l.status === 'on_loan', sort: { key: 'end', dir: 'asc' } },
   collections: { title: 'Collections', desc: 'Approved requests waiting at the counter. Mark ready once packed, then hand over.', match: (l) => ['approved', 'ready'].includes(l.status), sort: { key: 'start', dir: 'asc' } },
   returns: { title: 'Returns', desc: 'Items due back, soonest first. Inspect and record condition on return.', match: (l) => l.status === 'on_loan', sort: { key: 'end', dir: 'asc' } },
-  overdue: { title: 'Overdue Loans', desc: 'Late items. Reminders go out daily; you can also nudge students manually.', match: (l) => effectiveStatus(l) === 'overdue', sort: { key: 'end', dir: 'asc' } },
+  overdue: { title: 'Overdue Loans', desc: 'Late items needing follow-up. Send an in-app reminder from any loan row.', match: (l) => effectiveStatus(l) === 'overdue', sort: { key: 'end', dir: 'asc' } },
 };
 const PAGE = 12;
 
@@ -104,7 +104,7 @@ export default function LoansBoardPage() {
     setBusy(l.id);
     try {
       await api.sendReminder(l.id);
-      toast.success('Reminder sent (simulated)', { description: `${user(l.userId).name} will see it in their notifications.` });
+      toast.success('In-app reminder sent', { description: `${user(l.userId)?.name || 'The student'} will see it in their notifications.` });
     } catch (e) {
       toast.error(e.message);
     } finally {

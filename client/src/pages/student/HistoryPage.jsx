@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { useDataStatus, useMyLoans, useLookup } from '@/hooks/useData';
-import { config } from '@/services';
 import { useApiData } from '@/store/apiData';
 import { ApiErrorBanner, ApiLoadingBlock } from '@/components/ui/ApiState';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
@@ -16,7 +15,6 @@ export default function HistoryPage() {
   const loans = useMyLoans();
   const { eq, cat } = useLookup();
   const [filter, setFilter] = useState('returned');
-  const isHttp = config.apiMode === 'http';
   const myLoansStatus = useDataStatus('myLoans');
   useDocumentTitle('Borrowing history');
   const closed = loans.filter((l) => (filter === 'all' ? ['returned', 'rejected', 'cancelled'].includes(l.status) : l.status === 'returned')).sort((a, b) => b.end.localeCompare(a.end));
@@ -24,8 +22,8 @@ export default function HistoryPage() {
   const onTime = returned.filter((l) => !l.return?.lateDays).length;
   const groups = useMemo(() => groupBy(closed, (l) => l.end.slice(0, 7)), [closed]);
 
-  if (isHttp && myLoansStatus.loading && !myLoansStatus.loaded) return <ApiLoadingBlock label="Loading borrowing history" />;
-  if (isHttp && myLoansStatus.error) return <ApiErrorBanner message={myLoansStatus.error} onRetry={() => useApiData.getState().ensureMyLoans(true)} />;
+  if (myLoansStatus.loading && !myLoansStatus.loaded) return <ApiLoadingBlock label="Loading borrowing history" />;
+  if (myLoansStatus.error) return <ApiErrorBanner message="Unable to retrieve your information. Please refresh the page." onRetry={() => useApiData.getState().ensureMyLoans(true)} />;
 
   return (
     <div>
