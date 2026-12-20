@@ -2,8 +2,8 @@ import { Navigate, useLocation } from 'react-router';
 import { useCurrentUser } from '@/store/session';
 
 /**
- * UI-only route protection for the demo. Real authorisation must be enforced
- * by API Gateway (Cognito authoriser) and the Lambda handlers.
+ * Client-side navigation guards based on the signed-in user session.
+ * All authorisation decisions are also enforced server-side on every request.
  */
 export function RequireRole({ role, children }) {
   const user = useCurrentUser();

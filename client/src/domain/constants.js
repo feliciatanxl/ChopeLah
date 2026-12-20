@@ -69,3 +69,25 @@ export class DomainError extends Error {
     this.details = details;
   }
 }
+
+export const CONDITIONS = [
+  { id: 'excellent', label: 'Excellent' },
+  { id: 'good', label: 'Good' },
+  { id: 'fair', label: 'Fair' },
+  { id: 'damaged', label: 'Damaged' },
+];
+
+export const conditionLabel = (id) => CONDITIONS.find((c) => c.id === id)?.label ?? id;
+
+export const CATEGORIES_META = [
+  { id: 'cameras', name: 'Cameras & Photography', short: 'Cameras', art: 'camera-sony-a6400', tint: '#E9EEFF', blurb: 'Mirrorless bodies, action cams, gimbals and lights.' },
+  { id: 'computing', name: 'Laptops & Computing', short: 'Laptops', art: 'laptop-macbook-air', tint: '#EEF0F5', blurb: 'Loan laptops for coding, rendering and editing.' },
+  { id: 'audio', name: 'Audio Equipment', short: 'Audio', art: 'headphones-sony-xm5', tint: '#FFF4CC', blurb: 'Wireless mics, podcast kits and studio headphones.' },
+  { id: 'xr', name: 'VR & AR', short: 'VR & AR', art: 'vr-meta-quest-3', tint: '#E8F3FF', blurb: 'Standalone headsets for immersive prototypes.' },
+  { id: 'iot', name: 'Electronics & IoT', short: 'IoT', art: 'board-raspberry-pi-5', tint: '#E6F4EC', blurb: 'Boards, sensors and test gear for prototypes.' },
+  { id: 'events', name: 'Event Equipment', short: 'Events', art: 'projector-epson', tint: '#FDEEE6', blurb: 'Projectors, PA speakers and presenters.' },
+  { id: 'creative', name: 'Creative Tools', short: 'Creative', art: 'tablet-wacom-intuos', tint: '#F3EDFF', blurb: 'Pen tablets, iPads and desktop 3D printing.' },
+  { id: 'networking', name: 'Networking Equipment', short: 'Networking', art: 'network-cisco-switch', tint: '#EAF1F4', blurb: 'Switches, routers and access points for labs.' },
+];
+
+export const categoryById = Object.fromEntries(CATEGORIES_META.map((c) => [c.id, c]));

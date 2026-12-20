@@ -21,7 +21,7 @@ export function RouteError() {
     <div className="flex min-h-dvh flex-col items-center justify-center bg-porcelain px-6 text-center">
       <Mascot size={140} mood="worried" />
       <h1 className="mt-6 text-2xl font-extrabold">Alamak, something broke.</h1>
-      <p className="mt-2 max-w-md text-ink-3">The page hit an unexpected error. Your demo data is safe — try going back home.</p>
+      <p className="mt-2 max-w-md text-ink-3">The page hit an unexpected error. Try reloading or going back home.</p>
       <div className="mt-6 flex gap-3">
         <Link to="/" className={buttonClasses()}>
           Back to home

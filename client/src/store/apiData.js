@@ -4,13 +4,13 @@
  * Each slice is fetched from its scoped REST endpoint based on route & role.
  */
 import { create } from 'zustand';
-import { DEFAULT_SETTINGS } from '@/domain/constants';
+import { CATEGORIES_META, DEFAULT_SETTINGS } from '@/domain/constants';
 import { getActor } from '@/store/session';
 
 const EMPTY_REF = {
   campuses: [],
   locations: [],
-  categories: [],
+  categories: CATEGORIES_META,
   kits: [],
   projects: [],
   settings: { ...DEFAULT_SETTINGS },

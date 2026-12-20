@@ -1,10 +1,7 @@
 /**
- * HTTP adapter for the ChopeLah REST API (Node.js local server or AWS API Gateway + Lambda).
- * Selected with VITE_API_MODE=http. Endpoints follow docs/api-contract.md.
- *
- * The access token comes from services/auth.js (Cognito session or explicitly enabled
- * local test harness). Nothing here trusts client-supplied roles; the backend enforces
- * auth, campus isolation, and DynamoDB conditional transactions.
+ * HTTP client for the ChopeLah REST API.
+ * All authentication, campus isolation, and equipment allocation rules
+ * are enforced server-side.
  */
 import { config } from './config';
 import { getAccessToken } from './auth';
@@ -26,20 +23,37 @@ function toQueryString(params = {}) {
   return s ? `?${s}` : '';
 }
 
+function unavailableError(message = 'Service is temporarily unavailable. Please try again later.') {
+  const err = new Error(message);
+  err.code = 'SERVICE_UNAVAILABLE';
+  return err;
+}
+
 async function request(method, path, body) {
-  if (!config.apiBaseUrl) throw new Error('VITE_API_BASE_URL is not configured.');
+  if (!config.apiBaseUrl) {
+    throw unavailableError();
+  }
   const token = await getAccessToken();
-  const res = await fetch(`${config.apiBaseUrl}${path}`, {
-    method,
-    headers: {
-      ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
+  let res;
+  try {
+    res = await fetch(`${config.apiBaseUrl}${path}`, {
+      method,
+      headers: {
+        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    throw unavailableError();
+  }
   const data = res.status === 204 ? null : await res.json().catch(() => null);
   if (!res.ok) {
-    const err = new Error(data?.message ?? `Request failed (${res.status})`);
+    const safeMessage =
+      res.status >= 500
+        ? 'Something went wrong on our side. Please try again later.'
+        : data?.message ?? `Request failed (${res.status})`;
+    const err = new Error(safeMessage);
     err.code = data?.code ?? `HTTP_${res.status}`;
     err.details = data?.details ?? null;
     throw err;
@@ -84,14 +98,14 @@ export const httpApi = {
   reallocateUnit: (id, unitId) => mutate('POST', `/loans/${encodeURIComponent(id)}/reallocate`, { unitId }, ['loans']),
   sendReminder: (id) => mutate('POST', `/loans/${encodeURIComponent(id)}/remind`, undefined, ['loans']),
 
-  /* Explicitly unimplemented features in Part 2 (prevents misleading success states) */
+  /* Features pending availability */
   joinWaitlist: async () => {
-    const err = new Error('Waitlist notifications are not enabled in this backend build yet.');
+    const err = new Error('Waitlist notifications are not currently available.');
     err.code = 'NOT_IMPLEMENTED';
     throw err;
   },
   leaveWaitlist: async () => {
-    const err = new Error('Waitlist notifications are not enabled in this backend build yet.');
+    const err = new Error('Waitlist notifications are not currently available.');
     err.code = 'NOT_IMPLEMENTED';
     throw err;
   },
@@ -134,10 +148,6 @@ export const httpApi = {
 
   /* Settings */
   updateSettings: (patch) => mutate('PATCH', '/settings', patch, ['reference', 'settings']),
-
-  resetDemo: async () => {
-    throw new Error('Demo reset is only available in mock mode.');
-  },
 };
 
 registerHttpClient(httpApi);

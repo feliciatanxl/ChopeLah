@@ -986,12 +986,12 @@ export class LoanService {
       link: `/app/loans/${loan.id}`,
       loanId: loan.id,
       equipmentId: loan.equipmentId,
-      simulated: true,
+      simulated: false,
     });
     const audit = makeAudit({
       actor,
       campusId: actor.campusId,
-      action: 'Manual reminder sent (simulated)',
+      action: 'In-app reminder sent',
       equipmentId: loan.equipmentId,
       unitId: loan.unitId,
       loanId: loan.id,
