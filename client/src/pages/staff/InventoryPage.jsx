@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { Search, Plus, Download, LayoutGrid, List, Archive, ArrowRight, Pencil } from 'lucide-react';
-import { useDb } from '@/hooks/useData';
+import { useDataStatus, useDb } from '@/hooks/useData';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
-import { api } from '@/services';
+import { api, config } from '@/services';
+import { useApiData } from '@/store/apiData';
+import { ApiErrorBanner, ApiLoadingBlock } from '@/components/ui/ApiState';
 import { toast } from '@/store/toast';
 import { unitLiveStatus } from '@/domain/availability';
 import { conditionLabel } from '@/mocks/catalog';
@@ -45,6 +47,8 @@ export default function InventoryPage() {
   const [drawer, setDrawer] = useState(null);
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
+  const isHttp = config.apiMode === 'http';
+  const invStatus = useDataStatus('staffInventory');
   useDocumentTitle('Inventory');
 
   const rows = useMemo(() => {
@@ -153,7 +157,10 @@ export default function InventoryPage() {
           </div>
         </div>
 
-        {rows.length === 0 ? (
+        {isHttp && invStatus.error && <div className="p-4"><ApiErrorBanner message={invStatus.error} onRetry={() => useApiData.getState().ensureStaffInventory(true)} /></div>}
+        {isHttp && invStatus.loading && !invStatus.loaded ? (
+          <div className="p-4"><ApiLoadingBlock label="Loading inventory" /></div>
+        ) : rows.length === 0 ? (
           <EmptyState compact title="No equipment matches" description="Try a different search or filter." />
         ) : view === 'table' ? (
           <div className="overflow-x-auto">

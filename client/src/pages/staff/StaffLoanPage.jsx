@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { ChevronRight, PackageCheck, Undo2, CalendarPlus, Repeat, X, Inbox, Send } from 'lucide-react';
-import { useDb, useLookup } from '@/hooks/useData';
+import { useDb, useLoanDetailQuery, useLookup } from '@/hooks/useData';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
-import { api } from '@/services';
+import { api, config } from '@/services';
+import { ApiErrorBanner, ApiLoadingBlock } from '@/components/ui/ApiState';
 import { toast } from '@/store/toast';
 import { effectiveStatus, isUnitFree, handoverBlocker } from '@/domain/availability';
 import { conditionLabel } from '@/mocks/catalog';
@@ -21,7 +22,9 @@ export default function StaffLoanPage() {
   const { loanId } = useParams();
   const db = useDb();
   const { eq, user, unit, loc } = useLookup();
-  const loan = db.loans.find((l) => l.id === loanId);
+  const isHttp = config.apiMode === 'http';
+  const detailQuery = useLoanDetailQuery(loanId);
+  const loan = isHttp ? (detailQuery.data?.loan ?? db.loans.find((l) => l.id === loanId)) : db.loans.find((l) => l.id === loanId);
   const [sp, setSp] = useSearchParams();
   const [dialog, setDialogState] = useState(sp.get('realloc') ? 'realloc' : null);
   const setDialog = (d) => {
@@ -30,11 +33,14 @@ export default function StaffLoanPage() {
   };
   const [busy, setBusy] = useState(false);
   useDocumentTitle(loanId);
+  if (isHttp && detailQuery.loading && !loan) return <ApiLoadingBlock label="Loading loan" />;
+  if (isHttp && detailQuery.error && !loan) return <ApiErrorBanner message={detailQuery.error} onRetry={detailQuery.retry} />;
   if (!loan) return <EmptyState title="Loan not found" action={<ButtonLink to="/staff/loans">Active loans</ButtonLink>} />;
-  const e = eq(loan.equipmentId);
-  const u = user(loan.userId);
+  const e = (isHttp ? detailQuery.data?.equipment : null) ?? eq(loan.equipmentId) ?? { id: loan.equipmentId, name: loan.equipmentId, category: 'cameras' };
+  const u = (isHttp ? detailQuery.data?.borrower : null) ?? user(loan.userId) ?? { id: loan.userId, name: loan.userId, email: '', studentId: '', course: '', avatarHue: 200 };
+  const allocatedUnit = (isHttp ? detailQuery.data?.unit : null) ?? unit(loan.unitId);
   const st = effectiveStatus(loan);
-  const audit = db.audit.filter((a) => a.loanId === loan.id);
+  const audit = isHttp ? (detailQuery.data?.audit ?? db.audit.filter((a) => a.loanId === loan.id)) : db.audit.filter((a) => a.loanId === loan.id);
   const from = loan.start < todayISO() ? todayISO() : loan.start;
   const altUnits = db.units.filter((x) => x.equipmentId === loan.equipmentId && x.id !== loan.unitId && isUnitFree(db, x.id, from, loan.end, { excludeLoanId: loan.id }));
   const blocker = ['approved', 'ready'].includes(loan.status) ? handoverBlocker(db, loan) : null;
@@ -63,7 +69,7 @@ export default function StaffLoanPage() {
       </nav>
       <StaffHeader
         title={e.name}
-        description={`${loan.id} · ${unit(loan.unitId)?.assetTag ?? 'No unit allocated'} · ${formatRange(loan.start, loan.end)}`}
+        description={`${loan.id} · ${allocatedUnit?.assetTag ?? 'No unit allocated'} · ${formatRange(loan.start, loan.end)}`}
         actions={
           <>
             {loan.status === 'pending' && <ButtonLink to={`/staff/approvals?loan=${loan.id}`} leftIcon={Inbox}>Review in queue</ButtonLink>}
@@ -126,7 +132,7 @@ export default function StaffLoanPage() {
         </div>
         <aside>
           <BorrowTicket loan={loan} />
-          <p className="mt-3 text-center text-[12.5px] text-ink-3">Collect at {loc(loan.locationId).name}</p>
+          <p className="mt-3 text-center text-[12.5px] text-ink-3">Collect at {loc(loan.locationId)?.name ?? loan.locationId}</p>
         </aside>
       </div>
 

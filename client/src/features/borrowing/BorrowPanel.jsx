@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router';
 import { CalendarClock, ArrowRight, BellPlus, CircleExclamationPoint, Info, Check } from 'lucide-react';
-import { useDb } from '@/hooks/useData';
+import { useAvailabilityQuery, useDb, useEquipmentDetailQuery } from '@/hooks/useData';
 import { useCurrentUser } from '@/store/session';
-import { api } from '@/services';
+import { api, config } from '@/services';
 import { toast } from '@/store/toast';
 import { dailyAvailability, earliestStart, latestStart, modelAvailability, nextAvailableRange, similarAvailable, validateDates } from '@/domain/availability';
 import { formatDayDate, formatRange, loanDays, todayISO, diffDays } from '@/lib/dates';
@@ -15,20 +15,24 @@ import { cn } from '@/lib/utils';
 /** Calendar data for one model: fully booked + nearly booked days. */
 export function useCalendarData(equipmentId) {
   const db = useDb();
+  const isHttp = config.apiMode === 'http';
+  const today = todayISO();
+  const from = earliestStart(db.settings, today);
+  const max = latestStart(db.settings, today);
+  const days = diffDays(from, max) + 1;
+  const availQuery = useAvailabilityQuery(equipmentId, { from, days });
+
   return useMemo(() => {
-    const today = todayISO();
-    const from = earliestStart(db.settings, today);
-    const days = diffDays(from, latestStart(db.settings, today)) + 1;
-    const map = dailyAvailability(db, equipmentId, from, days);
-    const total = modelAvailability(db, equipmentId).serviceable;
+    const map = isHttp ? (availQuery.data?.availability ?? {}) : dailyAvailability(db, equipmentId, from, days);
+    const total = isHttp ? (availQuery.data?.serviceable ?? 0) : modelAvailability(db, equipmentId).serviceable;
     const booked = new Set();
     const limited = new Set();
     Object.entries(map).forEach(([d, n]) => {
       if (n === 0) booked.add(d);
       else if (total > 2 && n === 1) limited.add(d);
     });
-    return { booked, limited, min: from, max: latestStart(db.settings, today) };
-  }, [db, equipmentId]);
+    return { booked, limited, min: from, max };
+  }, [db, equipmentId, from, max, days, isHttp, availQuery.data]);
 }
 
 /**
@@ -42,14 +46,27 @@ export function BorrowPanel({ equipment, value, onChange, variant = 'panel', sho
   const navigate = useNavigate();
   const location = useLocation();
   const cal = useCalendarData(equipment.id);
+  const isHttp = config.apiMode === 'http';
   const { start, end } = value;
   const complete = Boolean(start && end);
   const errors = complete ? validateDates({ start, end, maxLoanDays: equipment.maxLoanDays }, db.settings) : [];
-  const avail = modelAvailability(db, equipment.id, start || undefined, end || start || undefined);
+  const detailQuery = useEquipmentDetailQuery(equipment.id, { start, end });
+  const avail = isHttp
+    ? (detailQuery.data?.equipment?.avail ?? equipment.avail ?? { total: 0, serviceable: 0, free: 0, pendingForRange: 0 })
+    : modelAvailability(db, equipment.id, start || undefined, end || start || undefined);
   const unavailable = complete && !errors.length && avail.free === 0;
   const length = complete ? loanDays(start, end) : null;
-  const next = unavailable || (start && !end && cal.booked.has(start)) ? nextAvailableRange(db, equipment.id, length ?? 2, start || cal.min, db.settings) : null;
-  const similar = unavailable ? similarAvailable(db, equipment, start, end) : [];
+  const needNext = unavailable || (start && !end && cal.booked.has(start));
+  const nextAvailQuery = useAvailabilityQuery(
+    needNext && isHttp ? equipment.id : null,
+    { from: start || cal.min, length: length ?? 2, days: 1 },
+  );
+  const next = isHttp
+    ? (detailQuery.data?.nextAvailable ?? nextAvailQuery.data?.nextAvailable ?? null)
+    : needNext
+      ? nextAvailableRange(db, equipment.id, length ?? 2, start || cal.min, db.settings)
+      : null;
+  const similar = isHttp ? (detailQuery.data?.similar ?? []) : unavailable ? similarAvailable(db, equipment, start, end) : [];
   const onWaitlist = user && db.waitlist.some((w) => w.userId === user.id && w.equipmentId === equipment.id && w.active);
   const canChope = complete && !errors.length && avail.free > 0;
 

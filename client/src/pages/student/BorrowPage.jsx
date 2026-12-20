@@ -5,11 +5,11 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowLeft, ArrowRight, MapPin, Clock3, PackageOpen, ShieldCheck, Pencil, Ticket, CircleExclamationPoint, Bell, Info } from 'lucide-react';
-import { useDb, useEquipment } from '@/hooks/useData';
+import { useDb, useEquipment, useEquipmentDetailQuery, useMyLoans } from '@/hooks/useData';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
-import { useCurrentUser } from '@/store/session';
-import { api } from '@/services';
+import { api, config } from '@/services';
+import { ApiErrorBanner, ApiLoadingBlock } from '@/components/ui/ApiState';
 import { toast } from '@/store/toast';
 import { modelAvailability, validateDates } from '@/domain/availability';
 import { formatDayDate, formatRange, loanDays, todayISO } from '@/lib/dates';
@@ -121,12 +121,15 @@ export default function BorrowPage() {
   const { id } = useParams();
   const [sp] = useSearchParams();
   const db = useDb();
-  const user = useCurrentUser();
+  const myLoans = useMyLoans();
   const navigate = useNavigate();
-  const eq = useEquipment(id);
+  const mockEq = useEquipment(id);
+  const isHttp = config.apiMode === 'http';
+  const [dates, setDates] = useState({ start: sp.get('start') ?? '', end: sp.get('end') ?? '' });
+  const detailQuery = useEquipmentDetailQuery(id, dates);
+  const eq = isHttp ? (detailQuery.data?.equipment ?? mockEq) : mockEq;
   const isWide = useMediaQuery('(min-width: 768px)');
   const [step, setStep] = useState(sp.get('start') && sp.get('end') ? 1 : 0);
-  const [dates, setDates] = useState({ start: sp.get('start') ?? '', end: sp.get('end') ?? '' });
   const [agree, setAgree] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
@@ -137,15 +140,19 @@ export default function BorrowPage() {
   const form = useForm({ resolver: zodResolver(detailsSchema(needsSupervisor)), defaultValues: { purpose: '', type: '', title: '', module: '', supervisor: '' }, mode: 'onTouched' });
   const { register, formState, handleSubmit, getValues } = form;
 
+  if (isHttp && detailQuery.loading && !eq) return <ApiLoadingBlock label="Loading equipment" />;
+  if (isHttp && detailQuery.error && !eq) return <ApiErrorBanner message={detailQuery.error} onRetry={detailQuery.retry} />;
   if (!eq || eq.archived) return <EmptyState title="That item isn’t available to borrow" action={<ButtonLink to="/browse">Browse equipment</ButtonLink>} />;
   if (created) return <Success loan={created} eq={eq} />;
 
-  const cat = db.categories.find((c) => c.id === eq.category);
-  const loc = db.locations.find((l) => l.id === eq.location);
+  const cat = db.categories.find((c) => c.id === eq.category) ?? { id: eq.category, short: eq.category, tint: '#EEF1F7' };
+  const loc = db.locations.find((l) => l.id === eq.location) ?? { id: eq.location, name: eq.location, short: eq.location, room: '', hours: '', directions: '' };
   const dateErrors = dates.start && dates.end ? validateDates({ ...dates, maxLoanDays: eq.maxLoanDays }, db.settings) : ['Choose both dates'];
-  const avail = modelAvailability(db, eq.id, dates.start || undefined, dates.end || undefined);
+  const avail = isHttp
+    ? (detailQuery.data?.equipment?.avail ?? eq.avail ?? { free: 0, total: 0 })
+    : modelAvailability(db, eq.id, dates.start || undefined, dates.end || undefined);
   const datesOk = dateErrors.length === 0 && avail.free > 0;
-  const myOverdue = db.loans.some((l) => l.userId === user.id && l.status === 'on_loan' && l.end < todayISO());
+  const myOverdue = myLoans.some((l) => l.eff === 'overdue' || (l.status === 'on_loan' && l.end < todayISO()));
 
   const submit = async () => {
     setSubmitError('');

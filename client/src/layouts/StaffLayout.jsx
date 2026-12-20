@@ -14,6 +14,7 @@ import { IconButton } from '@/components/ui/Button';
 import { useCurrentUser } from '@/store/session';
 import { useDb, useMyNotifications } from '@/hooks/useData';
 import { signOut } from '@/services/auth';
+import { config } from '@/services/config';
 import { loanSummary } from '@/domain/stats';
 import { cn } from '@/lib/utils';
 
@@ -197,7 +198,7 @@ export function StaffLayout() {
           <Link to="/" className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-[12.5px] font-medium text-white/50 hover:text-white">
             <ExternalLink className="size-3.5" aria-hidden /> View student site
           </Link>
-          <p className="px-2.5 pt-1 text-[11px] text-white/30">North Campus · Demo data</p>
+          <p className="px-2.5 pt-1 text-[11px] text-white/30">North Campus · {config.apiMode === 'http' ? 'API connected' : 'Demo data'}</p>
         </div>
       </aside>
 

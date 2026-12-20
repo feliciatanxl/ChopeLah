@@ -27,7 +27,9 @@ const reveal = {
 function Hero() {
   const db = useDb();
   const models = db.equipment.filter((e) => !e.archived).length;
-  const units = db.units.filter((u) => u.status !== 'retired').length;
+  const units = db.units.length
+    ? db.units.filter((u) => u.status !== 'retired').length
+    : db.equipment.reduce((n, e) => n + (e.avail?.total ?? 0), 0);
   return (
     // overflow-x-clip (not hidden) so the search suggestions can extend below the section.
     <section className="relative overflow-x-clip pb-6 pt-3 sm:pt-8 lg:pb-10">
@@ -102,7 +104,7 @@ function CategoryDiscovery() {
     const out = {};
     db.categories.forEach((c) => {
       const models = db.equipment.filter((e) => e.category === c.id && !e.archived);
-      const free = models.reduce((n, e) => n + modelAvailability(db, e.id).free, 0);
+      const free = models.reduce((n, e) => n + (e.avail ? e.avail.free : modelAvailability(db, e.id).free), 0);
       out[c.id] = { models: models.length, free };
     });
     return out;
@@ -123,7 +125,8 @@ function CategoryDiscovery() {
       <ul className="mt-9 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
         {BENTO.map((b, i) => {
           const c = db.categories.find((x) => x.id === b.id);
-          const s = stats[c.id];
+          if (!c) return null;
+          const s = stats[c.id] ?? { models: 0, free: 0 };
           const wide = b.span.includes('col-span-2');
           return (
             <motion.li key={c.id} {...reveal} transition={{ ...reveal.transition, delay: (i % 4) * 0.05 }} className={cn(b.span, wide && 'col-span-2')}>
@@ -159,7 +162,7 @@ function PopularEquipment() {
     () =>
       db.equipment
         .filter((e) => !e.archived)
-        .map((e) => ({ e, a: modelAvailability(db, e.id) }))
+        .map((e) => ({ e, a: e.avail ?? modelAvailability(db, e.id) }))
         .filter((x) => x.a.free > 0)
         .sort((a, b) => b.e.popularity - a.e.popularity)
         .slice(0, 8),

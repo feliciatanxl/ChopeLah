@@ -75,7 +75,7 @@ export default function MaintenancePage() {
                         </Link>
                       </td>
                       <td className={cn(tdCls, 'max-w-[240px]')}>
-                        <EquipmentCell equipment={e} tint={cat(e.category)?.tint} />
+                        <EquipmentCell equipment={e} tint={cat(e?.category)?.tint} />
                       </td>
                       <td className={cn(tdCls, 'max-w-[300px] text-ink-2')}>{u.maintenance?.reason}</td>
                       <td className={tdCls}>

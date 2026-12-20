@@ -1,6 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import { useMyLoans, useLookup } from '@/hooks/useData';
+import { useDataStatus, useMyLoans, useLookup } from '@/hooks/useData';
+import { config } from '@/services';
+import { useApiData } from '@/store/apiData';
+import { ApiErrorBanner, ApiLoadingBlock } from '@/components/ui/ApiState';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { PageHeader, EmptyState, Segmented } from '@/components/ui/Misc';
 import { StatusBadge } from '@/components/ui/Badge';
@@ -13,11 +16,16 @@ export default function HistoryPage() {
   const loans = useMyLoans();
   const { eq, cat } = useLookup();
   const [filter, setFilter] = useState('returned');
+  const isHttp = config.apiMode === 'http';
+  const myLoansStatus = useDataStatus('myLoans');
   useDocumentTitle('Borrowing history');
   const closed = loans.filter((l) => (filter === 'all' ? ['returned', 'rejected', 'cancelled'].includes(l.status) : l.status === 'returned')).sort((a, b) => b.end.localeCompare(a.end));
   const returned = loans.filter((l) => l.status === 'returned');
   const onTime = returned.filter((l) => !l.return?.lateDays).length;
   const groups = useMemo(() => groupBy(closed, (l) => l.end.slice(0, 7)), [closed]);
+
+  if (isHttp && myLoansStatus.loading && !myLoansStatus.loaded) return <ApiLoadingBlock label="Loading borrowing history" />;
+  if (isHttp && myLoansStatus.error) return <ApiErrorBanner message={myLoansStatus.error} onRetry={() => useApiData.getState().ensureMyLoans(true)} />;
 
   return (
     <div>
@@ -49,9 +57,9 @@ export default function HistoryPage() {
                   return (
                     <li key={l.id}>
                       <Link to={`/app/${l.status === 'returned' ? 'loans' : 'requests'}/${l.id}`} className="flex items-center gap-4 px-4 py-3 hover:bg-porcelain">
-                        <EquipmentImage equipment={e} tint={cat(e.category)?.tint} rounded="rounded-xl" className="aspect-square w-14 shrink-0" imgClassName="p-1" />
+                        <EquipmentImage equipment={e} tint={cat(e?.category)?.tint} rounded="rounded-xl" className="aspect-square w-14 shrink-0" imgClassName="p-1" />
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-[15px] font-semibold">{e.name}</p>
+                          <p className="truncate text-[15px] font-semibold">{e?.name ?? l.equipmentName ?? l.equipmentId}</p>
                           <p className="text-[13px] text-ink-3">
                             {formatRange(l.start, l.end)} · <span className="font-mono">{l.id}</span>
                           </p>

@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { Search, Download, Send, PackageCheck, Undo2, Mail } from 'lucide-react';
-import { useDb, useLookup } from '@/hooks/useData';
+import { useDataStatus, useDb, useLookup } from '@/hooks/useData';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
-import { api } from '@/services';
+import { api, config } from '@/services';
+import { useApiData } from '@/store/apiData';
+import { ApiErrorBanner, ApiLoadingBlock } from '@/components/ui/ApiState';
 import { toast } from '@/store/toast';
 import { effectiveStatus, handoverBlocker } from '@/domain/availability';
 import { diffDays, formatRange, formatShortDate, todayISO, dueLabel } from '@/lib/dates';
@@ -37,6 +39,8 @@ export default function LoansBoardPage() {
   const [page, setPage] = useState(1);
   const [dialog, setDialog] = useState(null);
   const [busy, setBusy] = useState(null);
+  const isHttp = config.apiMode === 'http';
+  const loansStatus = useDataStatus('staffLoans');
   useDocumentTitle(cfg.title);
 
   const [lastMode, setLastMode] = useState(mode);
@@ -147,7 +151,10 @@ export default function LoansBoardPage() {
           )}
           <span className="num text-[13px] text-ink-3 md:ml-auto">{rows.length} loans</span>
         </div>
-        {rows.length === 0 ? (
+        {isHttp && loansStatus.error && <div className="p-4"><ApiErrorBanner message={loansStatus.error} onRetry={() => useApiData.getState().ensureStaffLoans(true)} /></div>}
+        {isHttp && loansStatus.loading && !loansStatus.loaded ? (
+          <div className="p-4"><ApiLoadingBlock label="Loading loans" /></div>
+        ) : rows.length === 0 ? (
           <EmptyState compact mood="happy" title={mode === 'overdue' ? 'Nothing overdue' : 'Nothing here'} description={mode === 'overdue' ? 'Every item is back on time.' : 'Try clearing the filters.'} />
         ) : (
           <div className="overflow-x-auto">
@@ -176,7 +183,7 @@ export default function LoansBoardPage() {
                         <p className="text-[12px] text-ink-3">{loc(l.locationId)?.short}</p>
                       </td>
                       <td className={cn(tdCls, 'max-w-[260px]')}>
-                        <EquipmentCell equipment={e} tint={cat(e.category)?.tint} sub={unit(l.unitId)?.assetTag} />
+                        <EquipmentCell equipment={e} tint={cat(e?.category)?.tint} sub={unit(l.unitId)?.assetTag} />
                       </td>
                       <td className={cn(tdCls, 'max-w-[220px]')}>
                         <PersonCell user={u} />
@@ -207,7 +214,7 @@ export default function LoansBoardPage() {
                               <Button size="sm" variant="secondary" leftIcon={Send} onClick={() => remind(l)} loading={busy === l.id}>
                                 Remind
                               </Button>
-                              <a href={`mailto:${u.email}?subject=${encodeURIComponent(`Overdue: ${e.name} (${l.id})`)}`} className="grid size-8 place-items-center rounded-[10px] text-ink-2 ring-1 ring-line-strong hover:bg-mist" aria-label={`Email ${u.name}`} title={`Email ${u.email}`}>
+                              <a href={`mailto:${u?.email ?? ''}?subject=${encodeURIComponent(`Overdue: ${e?.name ?? l.equipmentId} (${l.id})`)}`} className="grid size-8 place-items-center rounded-[10px] text-ink-2 ring-1 ring-line-strong hover:bg-mist" aria-label={`Email ${u?.name ?? 'borrower'}`} title={`Email ${u?.email ?? ''}`}>
                                 <Mail className="size-4" aria-hidden />
                               </a>
                             </>

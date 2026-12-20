@@ -1,8 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { Search, Download, Lock } from 'lucide-react';
-import { useDb } from '@/hooks/useData';
+import { useDataStatus, useDb } from '@/hooks/useData';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import { config } from '@/services';
+import { useApiData } from '@/store/apiData';
+import { ApiErrorBanner, ApiLoadingBlock } from '@/components/ui/ApiState';
 import { formatDateTime, todayISO } from '@/lib/dates';
 import { cn, downloadFile, toCSV } from '@/lib/utils';
 import { STATUS_META } from '@/domain/constants';
@@ -20,6 +23,8 @@ export default function AuditPage() {
   const [role, setRole] = useState('');
   const [action, setAction] = useState('');
   const [page, setPage] = useState(1);
+  const isHttp = config.apiMode === 'http';
+  const auditStatus = useDataStatus('staffAudit');
   useDocumentTitle('Audit logs');
   const actions = useMemo(() => [...new Set(db.audit.map((a) => a.action))].sort(), [db]);
   const rows = useMemo(() => {
@@ -72,6 +77,10 @@ export default function AuditPage() {
             <option value="system">Automation</option>
           </Select>
         </div>
+        {isHttp && auditStatus.error && <div className="p-4"><ApiErrorBanner message={auditStatus.error} onRetry={() => useApiData.getState().ensureStaffAudit(true)} /></div>}
+        {isHttp && auditStatus.loading && !auditStatus.loaded ? (
+          <div className="p-4"><ApiLoadingBlock label="Loading audit log" /></div>
+        ) : (
         <div className="overflow-x-auto">
           <table className={cn(tableCls, 'min-w-[980px]')}>
             <thead className="bg-porcelain">
@@ -118,6 +127,7 @@ export default function AuditPage() {
             </tbody>
           </table>
         </div>
+        )}
         <TablePager page={p} pages={pages} total={rows.length} pageSize={PAGE} onPage={setPage} />
       </Panel>
     </div>

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { RotateCcw, Building } from 'lucide-react';
 import { useDb } from '@/hooks/useData';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
@@ -22,6 +22,9 @@ const FIELDS = [
 export default function SettingsPage() {
   const db = useDb();
   const [draft, setDraft] = useState(db.settings);
+  useEffect(() => {
+    setDraft(db.settings);
+  }, [db.settings]);
   const [saving, setSaving] = useState(false);
   const [reset, setReset] = useState(false);
   const [resetting, setResetting] = useState(false);
@@ -89,7 +92,7 @@ export default function SettingsPage() {
         <Panel title="Environment" bodyClassName="grid gap-3 p-5 text-sm sm:grid-cols-3">
           {[
             ['API mode', config.apiMode === 'mock' ? 'Mock (in-browser)' : 'HTTP'],
-            ['Authentication', config.demoAuth ? 'Demo roles' : 'Amazon Cognito'],
+            ['Authentication', config.demoAuth ? 'Demo roles' : config.localTestAuth ? 'Local API test' : 'Amazon Cognito'],
             ['Region', config.cognito.region],
           ].map(([k, v]) => (
             <div key={k} className="rounded-xl bg-porcelain p-3 ring-1 ring-line">

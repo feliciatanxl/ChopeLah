@@ -1,7 +1,10 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router';
 import { Boxes, CircleCheck, Package, Inbox, TriangleExclamationPoint, Wrench, ArrowRight, CalendarPlus, Ban, Clock3 } from 'lucide-react';
-import { useDb, useLookup } from '@/hooks/useData';
+import { useDataStatus, useDb, useLookup } from '@/hooks/useData';
+import { config } from '@/services';
+import { useApiData } from '@/store/apiData';
+import { ApiErrorBanner, ApiLoadingBlock } from '@/components/ui/ApiState';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useCurrentUser } from '@/store/session';
 import { attentionItems, inventorySummary, loanSummary, topCategories, upcomingSchedule, utilisationByCategory, weeklyTrend } from '@/domain/stats';
@@ -26,6 +29,9 @@ export default function DashboardPage() {
   const user = useCurrentUser();
   const lookup = useLookup();
   const today = todayISO();
+  const isHttp = config.apiMode === 'http';
+  const loansStatus = useDataStatus('staffLoans');
+  const invStatus = useDataStatus('staffInventory');
   useDocumentTitle('Staff dashboard');
 
   const inv = useMemo(() => inventorySummary(db, today), [db, today]);
@@ -36,6 +42,18 @@ export default function DashboardPage() {
   const sched = useMemo(() => upcomingSchedule(db, 2, today), [db, today]);
   const attention = useMemo(() => attentionItems(db, today), [db, today]);
   const activity = db.audit.slice(0, 8);
+
+  if (isHttp && (loansStatus.loading || invStatus.loading) && !loansStatus.loaded) {
+    return <ApiLoadingBlock label="Loading staff dashboard" />;
+  }
+  if (isHttp && (loansStatus.error || invStatus.error)) {
+    return (
+      <ApiErrorBanner
+        message={loansStatus.error || invStatus.error}
+        onRetry={() => useApiData.getState().refreshAfterMutation(['all'])}
+      />
+    );
+  }
 
   return (
     <div>
@@ -56,7 +74,7 @@ export default function DashboardPage() {
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         <Kpi label="Total units" value={inv.total} hint={`${inv.models} models`} icon={Boxes} to="/staff/inventory" />
-        <Kpi label="Available now" value={inv.available} hint={`${Math.round((inv.available / inv.total) * 100)}% of fleet`} icon={CircleCheck} tone="success" to="/staff/inventory?status=available" />
+        <Kpi label="Available now" value={inv.available} hint={`${inv.total ? Math.round((inv.available / inv.total) * 100) : 0}% of fleet`} icon={CircleCheck} tone="success" to="/staff/inventory?status=available" />
         <Kpi label="Active loans" value={ls.active} hint={`${inv.reserved} reserved today`} icon={Package} to="/staff/loans" />
         <div className="rounded-2xl bg-white p-4 ring-1 ring-line">
           <div className="flex items-center justify-between gap-2">
@@ -146,7 +164,7 @@ export default function DashboardPage() {
 
       <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <Panel title="Borrowing trend" description="Requests submitted vs items collected, last 10 weeks" bodyClassName="p-4">
-          <TrendChart data={trend} desc={`Weekly requests over 10 weeks. Latest week: ${trend.at(-1).requests} requests, ${trend.at(-1).loans} collections.`} />
+          <TrendChart data={trend} desc={`Weekly requests over 10 weeks. Latest week: ${trend.at(-1)?.requests ?? 0} requests, ${trend.at(-1)?.loans ?? 0} collections.`} />
         </Panel>
         <Panel title="Most borrowed categories" description="Loans in the last 60 days" bodyClassName="p-4">
           <BarsChart data={cats} dataKey="loans" desc="Loans by category" highlight={3} height={260} />

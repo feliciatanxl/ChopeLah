@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams, Link } from 'react-router';
 import { AnimatePresence, motion } from 'motion/react';
 import { SlidersHorizontal, LayoutGrid, List, X, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
-import { useDb, useRecent } from '@/hooks/useData';
+import { useCatalogueQuery, useDb, useRecent } from '@/hooks/useData';
+import { config } from '@/services';
+import { ApiErrorBanner } from '@/components/ui/ApiState';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { filterCatalogue, parseFilters, SORTS, DURATIONS, activeFilterCount } from '@/domain/catalogue';
 import { earliestStart, latestStart } from '@/domain/availability';
@@ -172,25 +174,33 @@ export default function CataloguePage() {
   const user = useCurrentUser();
   const [f, update, clear] = useFilters();
   const [drawer, setDrawer] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const isHttp = config.apiMode === 'http';
+  const [mockLoading, setMockLoading] = useState(!isHttp);
+  const catQuery = useCatalogueQuery(f);
   useDocumentTitle(f.q ? `“${f.q}” · Browse` : 'Browse equipment');
 
-  // Brief skeleton on first paint / filter change so the transition reads as intentional.
+  // Brief skeleton on first paint / filter change in mock mode so the transition reads as intentional.
   const key = JSON.stringify({ ...f, view: undefined });
   useEffect(() => {
-    setLoading(true);
-    const t = setTimeout(() => setLoading(false), 220);
+    if (isHttp) return undefined;
+    setMockLoading(true);
+    const t = setTimeout(() => setMockLoading(false), 220);
     return () => clearTimeout(t);
-  }, [key]);
+  }, [key, isHttp]);
 
-  const rows = useMemo(() => filterCatalogue(db, f), [db, f]);
+  const loading = isHttp ? catQuery.loading : mockLoading;
+  const rows = useMemo(() => (isHttp ? [] : filterCatalogue(db, f)), [db, f, isHttp]);
   const counts = useMemo(() => {
+    if (isHttp) return catQuery.data?.categoryCounts ?? {};
     const base = filterCatalogue(db, { ...f, cats: [] });
     return base.reduce((acc, r) => ({ ...acc, [r.e.category]: (acc[r.e.category] ?? 0) + 1 }), {});
-  }, [db, f]);
-  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  }, [db, f, isHttp, catQuery.data]);
+  const totalCount = isHttp ? (catQuery.data?.total ?? 0) : rows.length;
+  const pages = isHttp ? (catQuery.data?.pages ?? 1) : Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
   const page = Math.min(f.page, pages);
-  const visible = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const visible = isHttp
+    ? (catQuery.data?.items ?? []).map((e) => ({ e, avail: e.avail ?? { total: 0, serviceable: 0, free: 0, maintenance: 0 } }))
+    : rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const nActive = activeFilterCount(f);
   const today = todayISO();
   const title = f.cats.length === 1 ? db.categories.find((c) => c.id === f.cats[0])?.name : f.q ? `Results for “${f.q}”` : 'All equipment';
@@ -209,12 +219,13 @@ export default function CataloguePage() {
           </nav>
           <h1 className="mt-2 text-[30px] font-extrabold leading-tight sm:text-[38px]">{title}</h1>
           <p className="num mt-1.5 text-[15px] text-ink-3" aria-live="polite">
-            {rows.length} {rows.length === 1 ? 'model' : 'models'}
+            {totalCount} {totalCount === 1 ? 'model' : 'models'}
             {dates?.end ? ` · availability for ${formatRange(dates.start, dates.end)}` : ''}
           </p>
         </div>
         <SearchBox key={f.q} defaultValue={f.q} onSubmit={(q) => update({ q })} className="w-full lg:max-w-[420px]" placeholder="Search by name, brand or spec" />
       </div>
+      {catQuery.error && <ApiErrorBanner message={catQuery.error} onRetry={catQuery.retry} className="mt-4" />}
 
       <div className="scrollbar-none -mx-5 mt-6 flex gap-2 overflow-x-auto px-5 pb-1 sm:mx-0 sm:px-0" role="group" aria-label="Quick categories">
         <button type="button" onClick={() => update({ cats: [] })} aria-pressed={!f.cats.length} className={cn('h-10 shrink-0 rounded-xl px-4 font-display text-[13.5px] font-semibold ring-1 transition-colors', !f.cats.length ? 'bg-navy-900 text-white ring-navy-900' : 'bg-white text-ink-2 ring-line hover:ring-line-strong')}>
@@ -335,7 +346,7 @@ export default function CataloguePage() {
               Clear all
             </Button>
             <Button onClick={() => setDrawer(false)} className="flex-[2]">
-              Show {rows.length} {rows.length === 1 ? 'result' : 'results'}
+              Show {totalCount} {totalCount === 1 ? 'result' : 'results'}
             </Button>
           </>
         }

@@ -23,7 +23,7 @@ export function useKitRows(kit, dates) {
       .map((id) => db.equipment.find((e) => e.id === id))
       .filter(Boolean)
       .map((e) => {
-        const a = modelAvailability(db, e.id, dates.start || undefined, dates.end || undefined);
+        const a = e.avail && !dates.start ? e.avail : modelAvailability(db, e.id, dates.start || undefined, dates.end || undefined);
         const errs = dates.start && dates.end ? validateDates({ ...dates, maxLoanDays: e.maxLoanDays }, db.settings) : [];
         const reason = errs[0] ?? (a.free === 0 ? 'Fully choped for these dates' : null);
         const next = reason && a.free === 0 && dates.start ? nextAvailableRange(db, e.id, dates.end ? loanDays(dates.start, dates.end) : 2, dates.start, db.settings) : null;
@@ -48,7 +48,8 @@ export default function KitDetailPage() {
 
   const selected = rows.filter((r) => r.eligible && !unselected.includes(r.e.id));
   const setDates = (v) => setSp(new URLSearchParams(Object.entries(v).filter(([, x]) => x)), { replace: true, preventScrollReset: true });
-  const maxDays = Math.min(...rows.map((r) => r.e.maxLoanDays));
+  const maxDays = rows.length ? Math.min(...rows.map((r) => r.e.maxLoanDays)) : 0;
+  const maxSpan = rows.length ? Math.max(...rows.map((r) => r.e.maxLoanDays)) : 0;
 
   const go = () => {
     const target = `/borrow/kit/${kit.id}?start=${dates.start}&end=${dates.end}&items=${selected.map((r) => r.e.id).join(',')}`;
@@ -73,7 +74,7 @@ export default function KitDetailPage() {
             <p className="mt-3 max-w-md text-[17px] text-ink-2">{kit.tagline}</p>
             <div className="mt-7 max-w-md">
               <DateRangeField value={dates} onChange={setDates} min={earliestStart(db.settings)} max={latestStart(db.settings)} />
-              <p className="mt-2 text-[13px] text-ink-2">Items in this kit can be borrowed for up to {maxDays}–{Math.max(...rows.map((r) => r.e.maxLoanDays))} days each.</p>
+              <p className="mt-2 text-[13px] text-ink-2">Items in this kit can be borrowed for up to {maxDays}–{maxSpan} days each.</p>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">

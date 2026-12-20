@@ -2,9 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams, Link } from 'react-router';
 import { AnimatePresence, motion } from 'motion/react';
 import { Check, X, TriangleExclamationPoint, Package, Clock3, Ban } from 'lucide-react';
-import { useDb, useLookup } from '@/hooks/useData';
+import { useDataStatus, useDb, useLookup } from '@/hooks/useData';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
-import { api } from '@/services';
+import { api, config } from '@/services';
+import { useApiData } from '@/store/apiData';
+import { ApiErrorBanner, ApiLoadingBlock } from '@/components/ui/ApiState';
 import { toast } from '@/store/toast';
 import { effectiveStatus, freeUnits, isUnitFree, nextAvailableRange, rangesOverlap, effectiveEnd } from '@/domain/availability';
 import { HOLDING_STATUSES } from '@/domain/constants';
@@ -30,10 +32,10 @@ function QueueItem({ loan, active, onSelect, flags }) {
         <Avatar user={u} size={34} />
         <span className="min-w-0 flex-1">
           <span className="flex items-center justify-between gap-2">
-            <span className="truncate text-[13.5px] font-semibold">{u.name}</span>
+            <span className="truncate text-[13.5px] font-semibold">{u?.name ?? loan.userId}</span>
             <span className="shrink-0 text-[11.5px] text-ink-4">{relativeTime(loan.extension?.requestedAt ?? loan.createdAt)}</span>
           </span>
-          <span className="block truncate text-[13px] text-ink-2">{eq(loan.equipmentId).name}</span>
+          <span className="block truncate text-[13px] text-ink-2">{eq(loan.equipmentId)?.name ?? loan.equipmentId}</span>
           <span className="mt-1 flex flex-wrap items-center gap-1.5">
             <span className="num text-[12px] font-medium text-ink-3">{flags.ext ? `→ ${formatShortDate(loan.extension.requestedEnd)}` : formatRange(loan.start, loan.end)}</span>
             {flags.conflict && <Badge size="sm" tone="warning">No unit free</Badge>}
@@ -60,9 +62,9 @@ function BorrowerCard({ userId }) {
       <div className="flex items-center gap-3">
         <Avatar user={u} size={40} />
         <div className="min-w-0">
-          <p className="truncate font-semibold">{u.name}</p>
+          <p className="truncate font-semibold">{u?.name ?? userId}</p>
           <p className="truncate text-[12.5px] text-ink-3">
-            {u.studentId} · {u.course} · Year {u.year}
+            {u?.studentId} · {u?.course} · Year {u?.year}
           </p>
         </div>
       </div>
@@ -162,9 +164,9 @@ function RequestDetail({ loan, onDone }) {
         <EquipmentImage equipment={e} tint={cat(e.category)?.tint} rounded="rounded-xl" className="aspect-[4/3] w-24 shrink-0" imgClassName="p-1.5" />
         <div className="min-w-0 flex-1">
           <p className="font-mono text-[12px] font-semibold text-ink-3">{loan.id} · submitted {relativeTime(loan.createdAt)}</p>
-          <h2 className="mt-0.5 truncate font-display text-lg font-bold">{e.name}</h2>
+          <h2 className="mt-0.5 truncate font-display text-lg font-bold">{e?.name ?? loan.equipmentId}</h2>
           <p className="text-[13px] text-ink-3">
-            {loc(loan.locationId).name} · max {e.maxLoanDays} days
+            {loc(loan.locationId)?.name ?? loan.locationId} · max {e?.maxLoanDays ?? '—'} days
           </p>
         </div>
       </div>
@@ -174,7 +176,7 @@ function RequestDetail({ loan, onDone }) {
           {[
             ['Collect', formatDayDate(loan.start), diffDays(todayISO(), loan.start) <= 1 ? 'text-cobalt-700' : ''],
             ['Return', formatDayDate(loan.end), ''],
-            ['Duration', `${days} of ${e.maxLoanDays} days`, days > e.maxLoanDays ? 'text-danger' : ''],
+            ['Duration', `${days} of ${e?.maxLoanDays ?? '—'} days`, days > (e?.maxLoanDays ?? 30) ? 'text-danger' : ''],
           ].map(([k, v, c]) => (
             <div key={k} className="rounded-xl bg-white p-3 ring-1 ring-line">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-4">{k}</p>
@@ -188,7 +190,7 @@ function RequestDetail({ loan, onDone }) {
           {(loan.project?.title || loan.project?.module || loan.project?.supervisor) && (
             <p className="mt-1.5 text-[13px] text-ink-3">{[PROJECT_TYPES.find((t) => t.id === loan.project.type)?.label, loan.project.title, loan.project.module, loan.project.supervisor && `Supervisor: ${loan.project.supervisor}`].filter(Boolean).join(' · ')}</p>
           )}
-          {e.requirements.length > 0 && (
+          {e?.requirements?.length > 0 && (
             <p className="mt-2 text-[12.5px] text-ink-3">
               <strong className="font-semibold text-ink-2">Item requires:</strong> {e.requirements.join('; ')}
             </p>
@@ -271,6 +273,8 @@ export default function ApprovalsPage() {
   const [sp, setSp] = useSearchParams();
   const tab = sp.get('tab') === 'extensions' ? 'extensions' : 'requests';
   const today = todayISO();
+  const isHttp = config.apiMode === 'http';
+  const loansStatus = useDataStatus('staffLoans');
   useDocumentTitle('Approval queue');
 
   const overdueUsers = useMemo(() => new Set(db.loans.filter((l) => effectiveStatus(l, today) === 'overdue').map((l) => l.userId)), [db, today]);
@@ -279,6 +283,9 @@ export default function ApprovalsPage() {
   const list = tab === 'requests' ? pending : extensions;
   const selectedId = sp.get('loan');
   const selected = list.find((l) => l.id === selectedId) ?? list[0] ?? null;
+
+  if (isHttp && loansStatus.loading && !loansStatus.loaded) return <ApiLoadingBlock label="Loading approval queue" />;
+  if (isHttp && loansStatus.error) return <ApiErrorBanner message={loansStatus.error} onRetry={() => useApiData.getState().ensureStaffLoans(true)} />;
   const select = (id) => {
     const next = new URLSearchParams(sp);
     next.set('loan', id);

@@ -1,9 +1,10 @@
 import { Fragment, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { ChevronRight, Plus, Pencil, Wrench, Archive, RotateCcw, ExternalLink, ChevronDown, ShieldCheck } from 'lucide-react';
-import { useDb } from '@/hooks/useData';
+import { useDb, useStaffEquipmentQuery } from '@/hooks/useData';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
-import { api } from '@/services';
+import { api, config } from '@/services';
+import { ApiErrorBanner, ApiLoadingBlock } from '@/components/ui/ApiState';
 import { toast } from '@/store/toast';
 import { unitLiveStatus, holdingLoansForUnit } from '@/domain/availability';
 import { nextAssetTag } from '@/domain/inventory';
@@ -119,7 +120,9 @@ export default function EquipmentAdminPage() {
   const { id } = useParams();
   const [sp] = useSearchParams();
   const db = useDb();
-  const eq = db.equipment.find((e) => e.id === id);
+  const isHttp = config.apiMode === 'http';
+  const staffEqQuery = useStaffEquipmentQuery(id);
+  const eq = isHttp ? (staffEqQuery.data?.equipment ?? db.equipment.find((e) => e.id === id)) : db.equipment.find((e) => e.id === id);
   const [form, setForm] = useState(null);
   const [maint, setMaint] = useState(null);
   const [archiveUnit, setArchiveUnit] = useState(null);
@@ -127,10 +130,12 @@ export default function EquipmentAdminPage() {
   const [expanded, setExpanded] = useState(sp.get('unit'));
   const [busy, setBusy] = useState(false);
   useDocumentTitle(eq?.name ?? 'Equipment');
+  if (isHttp && staffEqQuery.loading && !eq) return <ApiLoadingBlock label="Loading equipment units" />;
+  if (isHttp && staffEqQuery.error && !eq) return <ApiErrorBanner message={staffEqQuery.error} onRetry={staffEqQuery.retry} />;
   if (!eq) return <EmptyState title="Equipment not found" action={<ButtonLink to="/staff/inventory">Inventory</ButtonLink>} />;
 
   const cat = db.categories.find((c) => c.id === eq.category);
-  const units = db.units.filter((u) => u.equipmentId === eq.id);
+  const units = isHttp ? (staffEqQuery.data?.units ?? db.units.filter((u) => u.equipmentId === eq.id)) : db.units.filter((u) => u.equipmentId === eq.id);
   const today = todayISO();
 
   const doArchiveUnit = async () => {
@@ -170,7 +175,7 @@ export default function EquipmentAdminPage() {
       </nav>
       <StaffHeader
         title={eq.name}
-        description={`${eq.brand} · ${cat.name} · ${db.locations.find((l) => l.id === eq.location)?.name} · up to ${eq.maxLoanDays} days`}
+        description={`${eq.brand} · ${cat?.name ?? eq.category} · ${db.locations.find((l) => l.id === eq.location)?.name ?? eq.location} · up to ${eq.maxLoanDays} days`}
         actions={
           <>
             {!eq.archived && (
@@ -290,7 +295,7 @@ export default function EquipmentAdminPage() {
         </Panel>
         <aside className="space-y-5">
           <Panel bodyClassName="p-4">
-            <EquipmentImage equipment={eq} tint={cat.tint} className="aspect-[4/3]" imgClassName="p-5" />
+            <EquipmentImage equipment={eq} tint={cat?.tint ?? '#EEF1F7'} className="aspect-[4/3]" imgClassName="p-5" />
             <p className="mt-3 text-sm text-ink-2">{eq.summary}</p>
           </Panel>
           <Panel title="Details" bodyClassName="p-4">

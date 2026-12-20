@@ -2,10 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { motion, AnimatePresence } from 'motion/react';
 import { Clock3, MapPin, ShieldCheck, Boxes, PackageOpen, ClipboardCheck, Maximize2, ChevronRight, Sparkles } from 'lucide-react';
-import { useDb, useEquipment } from '@/hooks/useData';
+import { useDb, useEquipment, useEquipmentDetailQuery } from '@/hooks/useData';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useCurrentUser } from '@/store/session';
-import { api } from '@/services';
+import { api, config } from '@/services';
+import { ApiErrorBanner, ApiLoadingBlock } from '@/components/ui/ApiState';
 import { modelAvailability } from '@/domain/availability';
 import { conditionLabel } from '@/mocks/catalog';
 import { formatDayDate, formatRange, loanDays } from '@/lib/dates';
@@ -135,10 +136,13 @@ export default function EquipmentPage() {
   const { id } = useParams();
   const db = useDb();
   const user = useCurrentUser();
-  const eq = useEquipment(id);
+  const mockEq = useEquipment(id);
   const [sp, setSp] = useSearchParams();
   const [sheet, setSheet] = useState(false);
   const dates = { start: sp.get('start') ?? '', end: sp.get('end') ?? '' };
+  const isHttp = config.apiMode === 'http';
+  const detailQuery = useEquipmentDetailQuery(id, dates);
+  const eq = isHttp ? (detailQuery.data?.equipment ?? mockEq) : mockEq;
   const setDates = (v) => {
     const next = new URLSearchParams(sp);
     if (v.start) next.set('start', v.start);
@@ -150,28 +154,43 @@ export default function EquipmentPage() {
   useDocumentTitle(eq?.name ?? 'Equipment not found');
 
   useEffect(() => {
-    if (eq) api.recordView(eq.id);
+    if (eq && (user || !isHttp)) api.recordView(eq.id);
   }, [eq?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const today = modelAvailability(db, id);
+  const today = isHttp ? (detailQuery.data?.availToday ?? eq?.avail ?? { total: 0, serviceable: 0, free: 0, maintenance: 0 }) : modelAvailability(db, id);
   const selected = Boolean(dates.start && dates.end);
-  const shown = selected ? modelAvailability(db, id, dates.start, dates.end) : today;
+  const shown = isHttp ? (detailQuery.data?.equipment?.avail ?? today) : selected ? modelAvailability(db, id, dates.start, dates.end) : today;
   const cat = db.categories.find((c) => c.id === eq?.category);
   const loc = db.locations.find((l) => l.id === eq?.location);
-  const related = useMemo(
-    () =>
-      eq
-        ? db.equipment
-            .filter((e) => e.category === eq.category && e.id !== eq.id && !e.archived)
-            .sort((a, b) => b.popularity - a.popularity)
-            .slice(0, 4)
-            .map((e) => ({ e, a: modelAvailability(db, e.id, dates.start || undefined, dates.end || undefined) }))
-        : [],
-    [db, eq, dates.start, dates.end],
-  );
+  const related = useMemo(() => {
+    if (isHttp) {
+      return (detailQuery.data?.related ?? []).map((e) => ({ e, a: e.avail ?? { total: 0, free: 0 } }));
+    }
+    return eq
+      ? db.equipment
+          .filter((e) => e.category === eq.category && e.id !== eq.id && !e.archived)
+          .sort((a, b) => b.popularity - a.popularity)
+          .slice(0, 4)
+          .map((e) => ({ e, a: modelAvailability(db, e.id, dates.start || undefined, dates.end || undefined) }))
+      : [];
+  }, [db, eq, dates.start, dates.end, isHttp, detailQuery.data]);
   const kits = eq ? db.kits.filter((k) => k.items.includes(eq.id)) : [];
   const shell = user?.role === 'student' ? '' : 'container-page pt-6 sm:pt-8';
 
+  if (isHttp && detailQuery.loading && !eq) {
+    return (
+      <div className={shell}>
+        <ApiLoadingBlock label="Loading equipment details" />
+      </div>
+    );
+  }
+  if (isHttp && detailQuery.error && !eq) {
+    return (
+      <div className={shell}>
+        <ApiErrorBanner message={detailQuery.error} onRetry={detailQuery.retry} />
+      </div>
+    );
+  }
   if (!eq || eq.archived) {
     return (
       <div className={shell}>
@@ -182,6 +201,11 @@ export default function EquipmentPage() {
 
   const units = db.units.filter((u) => u.equipmentId === eq.id && u.status !== 'retired');
   const conditions = units.reduce((acc, u) => ({ ...acc, [u.condition]: (acc[u.condition] ?? 0) + 1 }), {});
+  const conditionText = isHttp
+    ? conditionLabel(eq.condition || 'excellent')
+    : Object.keys(conditions).length
+      ? conditionLabel(Object.entries(conditions).sort((x, y) => y[1] - x[1])[0][0])
+      : '—';
 
   return (
     <div className={cn(shell, 'pb-28 lg:pb-0')}>
@@ -190,8 +214,8 @@ export default function EquipmentPage() {
           Browse
         </Link>
         <ChevronRight className="size-3.5 text-ink-4" aria-hidden />
-        <Link to={`/browse?cat=${cat.id}`} className="shrink-0 hover:text-ink">
-          {cat.short}
+        <Link to={`/browse?cat=${cat?.id ?? eq.category}`} className="shrink-0 hover:text-ink">
+          {cat?.short ?? eq.category}
         </Link>
         <ChevronRight className="size-3.5 text-ink-4" aria-hidden />
         <span className="truncate text-ink-2" aria-current="page">
@@ -204,7 +228,7 @@ export default function EquipmentPage() {
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
               <p className="text-sm font-semibold text-cobalt-600">
-                {cat.name} · {eq.brand}
+                {cat?.name ?? eq.category} · {eq.brand}
               </p>
               <h1 className="mt-1 text-[28px] font-extrabold leading-[1.1] sm:text-[36px]">{eq.name}</h1>
               <p className="mt-2 max-w-2xl text-[16px] leading-relaxed text-ink-2">{eq.summary}</p>
@@ -226,8 +250,8 @@ export default function EquipmentPage() {
                 ),
               },
               { icon: Clock3, label: 'Max loan', value: `${eq.maxLoanDays} days` },
-              { icon: MapPin, label: 'Collect at', value: loc.short },
-              { icon: ShieldCheck, label: 'Condition', value: Object.keys(conditions).length ? conditionLabel(Object.entries(conditions).sort((x, y) => y[1] - x[1])[0][0]) : '—' },
+              { icon: MapPin, label: 'Collect at', value: loc?.short ?? eq.location },
+              { icon: ShieldCheck, label: 'Condition', value: conditionText },
             ].map((k) => (
               <div key={k.icon.displayName ?? k.label} className="min-w-0 rounded-2xl bg-white px-4 py-3 ring-1 ring-line">
                 <dt className="flex items-center gap-1.5 truncate text-[12px] font-semibold text-ink-3">
@@ -238,7 +262,7 @@ export default function EquipmentPage() {
             ))}
           </dl>
 
-          <Gallery eq={eq} tint={cat.tint} />
+          <Gallery eq={eq} tint={cat?.tint ?? '#EEF1F7'} />
           <div className="mt-8">
             <Section title="About this item" id="about">
               <p className="max-w-2xl text-[16px] leading-relaxed text-ink-2">{eq.description}</p>
@@ -274,11 +298,11 @@ export default function EquipmentPage() {
             </Section>
             <Section title="Collection point" id="collection" icon={MapPin}>
               <div className="rounded-2xl bg-white p-5 ring-1 ring-line">
-                <p className="font-display text-base font-bold">{loc.name}</p>
-                <p className="mt-0.5 text-sm text-ink-3">{loc.room}</p>
-                <p className="mt-3 text-sm text-ink-2">{loc.directions}</p>
+                <p className="font-display text-base font-bold">{loc?.name ?? eq.location}</p>
+                <p className="mt-0.5 text-sm text-ink-3">{loc?.room}</p>
+                <p className="mt-3 text-sm text-ink-2">{loc?.directions}</p>
                 <p className="mt-3 flex items-center gap-2 text-sm font-semibold text-ink">
-                  <Clock3 className="size-4 text-ink-3" aria-hidden /> {loc.hours}
+                  <Clock3 className="size-4 text-ink-3" aria-hidden /> {loc?.hours}
                 </p>
               </div>
             </Section>
@@ -311,9 +335,9 @@ export default function EquipmentPage() {
         <section aria-labelledby="related" className="mt-16">
           <div className="flex items-end justify-between">
             <h2 id="related" className="text-2xl font-extrabold">
-              More {cat.short.toLowerCase()}
+              More {(cat?.short ?? eq.category).toLowerCase()}
             </h2>
-            <Link to={`/browse?cat=${cat.id}`} className="text-sm font-semibold text-cobalt-600 hover:underline">
+            <Link to={`/browse?cat=${cat?.id ?? eq.category}`} className="text-sm font-semibold text-cobalt-600 hover:underline">
               See all
             </Link>
           </div>
@@ -335,7 +359,7 @@ export default function EquipmentPage() {
               {dates.start && dates.end ? `${formatDayDate(dates.start)} – ${formatDayDate(dates.end)}` : 'Add dates'}
             </span>
             <span className="mt-0.5 flex items-center gap-2">
-              <AvailabilityBadge free={modelAvailability(db, eq.id, dates.start || undefined, dates.end || undefined).free} total={today.total} size="sm" />
+              <AvailabilityBadge free={shown.free} total={today.total} size="sm" />
               {dates.start && dates.end && <span className="text-xs text-ink-3">{loanDays(dates.start, dates.end)} days</span>}
             </span>
           </button>

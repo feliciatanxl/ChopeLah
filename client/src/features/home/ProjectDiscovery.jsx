@@ -15,17 +15,21 @@ const ICONS = { film: Clapperboard, iot: Cpu, event: PartyPopper, podcast: Mic, 
 /** "What are you working on?" — discovery by project instead of by product name. */
 export function ProjectDiscovery() {
   const db = useDb();
-  const [active, setActive] = useState(db.projects[0].id);
+  const [selectedId, setSelectedId] = useState(null);
+  const active = selectedId ?? db.projects[0]?.id;
   const project = db.projects.find((p) => p.id === active);
-  const kit = db.kits.find((k) => k.id === project.kitId);
+  const kit = project ? db.kits.find((k) => k.id === project.kitId) : null;
   const picks = useMemo(
     () =>
-      project.picks
-        .map((id) => db.equipment.find((e) => e.id === id))
-        .filter(Boolean)
-        .map((e) => ({ e, a: modelAvailability(db, e.id) })),
+      project
+        ? project.picks
+            .map((id) => db.equipment.find((e) => e.id === id))
+            .filter(Boolean)
+            .map((e) => ({ e, a: e.avail ?? modelAvailability(db, e.id) }))
+        : [],
     [db, project],
   );
+  if (!project) return null;
 
   return (
     <section aria-labelledby="projects-title" className="container-page mt-28">
@@ -47,7 +51,7 @@ export function ProjectDiscovery() {
                   type="button"
                   aria-selected={on}
                   aria-controls="project-panel"
-                  onClick={() => setActive(p.id)}
+                  onClick={() => setSelectedId(p.id)}
                   className={cn(
                     'group relative flex shrink-0 items-center gap-3 rounded-2xl px-4 py-3 text-left transition-colors lg:w-full',
                     on ? 'text-white' : 'bg-white text-ink ring-1 ring-line hover:ring-line-strong',

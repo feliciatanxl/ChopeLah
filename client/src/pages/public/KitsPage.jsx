@@ -19,7 +19,7 @@ export default function KitsPage() {
       <ul className="mt-10 grid gap-5 md:grid-cols-2">
         {db.kits.map((k) => {
           const items = k.items.map((id) => db.equipment.find((e) => e.id === id)).filter(Boolean);
-          const ready = items.filter((e) => modelAvailability(db, e.id).free > 0).length;
+          const ready = items.filter((e) => (e.avail ?? modelAvailability(db, e.id)).free > 0).length;
           return (
             <li key={k.id}>
               <Link to={`/kits/${k.id}`} className="group relative flex h-full flex-col overflow-hidden rounded-[28px] p-6 ring-1 ring-black/5 transition-shadow hover:shadow-lg sm:p-7" style={{ background: k.accent }}>

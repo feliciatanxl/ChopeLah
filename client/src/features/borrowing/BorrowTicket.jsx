@@ -21,7 +21,7 @@ export function BorrowTicket({ loan, className, compact = false }) {
   const status = effectiveStatus(loan);
   const showQr = ['approved', 'ready'].includes(loan.status);
   const days = loanDays(loan.start, loan.end);
-  const assetTag = loan.unitId ? unit(loan.unitId)?.assetTag : null;
+  const assetTag = loan.unitTag ?? (loan.unitId ? unit(loan.unitId)?.assetTag : null);
 
   return (
     <article aria-label={`Loan ticket ${loan.id}`} className={cn('relative mx-auto w-full max-w-[420px] drop-shadow-[0_24px_40px_rgba(16,24,40,0.16)]', className)}>
@@ -35,10 +35,10 @@ export function BorrowTicket({ loan, className, compact = false }) {
           <StatusBadge status={status} />
         </div>
         <div className="mt-5 flex items-center gap-4">
-          <EquipmentImage equipment={equipment} tint={cat(equipment.category)?.tint} rounded="rounded-2xl" className="size-[84px] shrink-0" imgClassName="p-2" />
+          <EquipmentImage equipment={equipment} tint={cat(equipment?.category)?.tint} rounded="rounded-2xl" className="size-[84px] shrink-0" imgClassName="p-2" />
           <div className="min-w-0">
-            <p className="text-[12px] font-semibold text-cobalt-600">{cat(equipment.category)?.short}</p>
-            <p className="font-display text-[18px] font-bold leading-snug text-ink">{equipment.name}</p>
+            <p className="text-[12px] font-semibold text-cobalt-600">{cat(equipment?.category)?.short}</p>
+            <p className="font-display text-[18px] font-bold leading-snug text-ink">{equipment?.name ?? loan.equipmentName ?? loan.equipmentId}</p>
             {assetTag && <p className="mt-0.5 font-mono text-[13px] font-semibold text-ink-3">Unit {assetTag}</p>}
           </div>
         </div>

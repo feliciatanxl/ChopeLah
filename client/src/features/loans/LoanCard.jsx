@@ -30,7 +30,7 @@ export function LoanCard({ loan, to, size = 'md', className, action }) {
   const href = to ?? (['pending', 'rejected', 'cancelled'].includes(loan.status) ? `/app/requests/${loan.id}` : `/app/loans/${loan.id}`);
   return (
     <article className={cn('group relative flex gap-4 rounded-[22px] bg-white p-3 ring-1 transition-shadow hover:shadow-md sm:gap-5', st === 'overdue' ? 'ring-danger/30' : 'ring-line', size === 'lg' && 'flex-col sm:flex-row sm:p-4', className)}>
-      <EquipmentImage equipment={e} tint={cat(e.category)?.tint} rounded="rounded-[16px]" className={cn('shrink-0', size === 'lg' ? 'aspect-[4/3] w-full sm:w-52' : 'aspect-[4/3] w-24 sm:w-32')} imgClassName="p-2.5 transition-transform duration-500 group-hover:scale-105" />
+      <EquipmentImage equipment={e} tint={cat(e?.category)?.tint} rounded="rounded-[16px]" className={cn('shrink-0', size === 'lg' ? 'aspect-[4/3] w-full sm:w-52' : 'aspect-[4/3] w-24 sm:w-32')} imgClassName="p-2.5 transition-transform duration-500 group-hover:scale-105" />
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex flex-wrap items-center gap-2">
           <StatusBadge status={st} size="sm" />
@@ -38,7 +38,7 @@ export function LoanCard({ loan, to, size = 'md', className, action }) {
         </div>
         <h3 className="mt-1.5 line-clamp-1 font-display text-[16px] font-bold">
           <Link to={href} className="after:absolute after:inset-0 hover:text-cobalt-700">
-            {e.name}
+            {e?.name ?? loan.equipmentName ?? loan.equipmentId}
           </Link>
         </h3>
         <p className={cn('mt-0.5 text-sm font-semibold', head.tone)}>{head.text}</p>
@@ -49,7 +49,7 @@ export function LoanCard({ loan, to, size = 'md', className, action }) {
           <span className="flex items-center gap-1.5 max-sm:hidden">
             <MapPin className="size-3.5 text-ink-4" aria-hidden /> {loc(loan.locationId)?.short}
           </span>
-          {loan.unitId && <span className="font-mono max-sm:hidden">{unit(loan.unitId)?.assetTag}</span>}
+          {(loan.unitTag || loan.unitId) && <span className="font-mono max-sm:hidden">{loan.unitTag ?? unit(loan.unitId)?.assetTag}</span>}
         </div>
       </div>
       <div className="relative z-10 hidden shrink-0 items-center sm:flex">

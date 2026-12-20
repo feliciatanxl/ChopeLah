@@ -83,7 +83,7 @@ export default function AnalyticsPage() {
                   <EquipmentCell equipment={t.equipment} tint={db.categories.find((c) => c.id === t.equipment.category)?.tint} sub={t.equipment.brand} />
                 </Link>
                 <span className="h-1.5 w-24 overflow-hidden rounded-full bg-mist" aria-hidden>
-                  <span className="block h-full rounded-full bg-cobalt-500" style={{ width: `${(t.loans / top[0].loans) * 100}%` }} />
+                  <span className="block h-full rounded-full bg-cobalt-500" style={{ width: `${(t.loans / Math.max(1, top[0]?.loans ?? 1)) * 100}%` }} />
                 </span>
                 <span className="num w-14 text-right text-sm font-semibold">{t.loans} loans</span>
               </li>
