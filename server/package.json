@@ -1,0 +1,33 @@
+{
+  "name": "chopelah-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "ChopeLah API - Node.js 24 Lambda handlers, DynamoDB transactions and local loopback server",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "dev": "node src/local.js",
+    "start": "node src/local.js",
+    "lint": "eslint .",
+    "test": "node --test tests/*.test.js",
+    "test:dynamo": "node --test tests/dynamo.integration.test.js",
+    "db:setup": "node scripts/setup-db.mjs",
+    "db:seed": "node scripts/seed-db.mjs",
+    "package": "node scripts/package-lambda.mjs"
+  },
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.1000.0",
+    "@aws-sdk/client-s3": "^3.1000.0",
+    "@aws-sdk/lib-dynamodb": "^3.1000.0",
+    "@aws-sdk/s3-request-presigner": "^3.1000.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "archiver": "^7.0.1",
+    "eslint": "^10.17.0",
+    "extract-zip": "^2.0.1",
+    "globals": "^17.15.0"
+  }
+}
