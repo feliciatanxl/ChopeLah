@@ -48,38 +48,58 @@ store/db.js (Zustand + localStorage) ◄── services/mockApi.js ── domain
   across users needs server-side conditional writes (below).
 - **No real notifications.** Messages marked "Simulated" are written to the local inbox only.
 
-## Target AWS design (Parts 2–4)
+## Target & implemented AWS / local design (Part 2 backend)
 
 ```
-Browser ──► Amplify Hosting (S3 + CloudFront)
+Browser (Vite SPA: mock mode OR http mode)
    │
-   ├─► Cognito user pool (groups: student, staff)   ── hosted UI / Amplify Auth, PKCE
+   ├─► Cognito User Pool (groups: student, staff; custom:campusId / TRUSTED_CAMPUS_MAP)
+   │      (local dev only: loopback /__local-auth/* HMAC test harness, excluded from Lambda ZIP)
    │
-   └─► API Gateway (REST, Cognito authoriser) ──► Lambda (Node.js 20, role LabRole)
-                                                     │
-                     ┌───────────────────────────────┼─────────────────────────┐
-                     ▼                               ▼                         ▼
-               DynamoDB tables                 S3 (equipment photos,     CloudWatch Logs
-                                               pre-signed uploads)
-EventBridge Scheduler (daily 08:00 SGT) ──► reminder Lambda ──► SNS topic / SES email
-Secrets Manager — only if a third-party secret is introduced (none needed today)
+   └─► API Gateway REST Lambda Proxy (Cognito authoriser) ──► Lambda (Node.js 24 ESM, role LabRole)
+                                                               │
+                     ┌─────────────────────────────────────────┼──────────────────────────────────┐
+                     ▼                                         ▼                                  ▼
+             DynamoDB (8 tables)                     S3 (private photos,               CloudWatch Logs
+                                                     presigned PUT & GET)
 ```
 
-### DynamoDB sketch
+### Server layout (`server/`)
 
-| Table | Key | Notes |
-| --- | --- | --- |
-| `Equipment` | PK `campusId`, SK `equipmentId` | GSI `category` for catalogue filters |
-| `Units` | PK `equipmentId`, SK `unitId` | `assetTag` and `serial` unique via GSI |
-| `Loans` | PK `loanId` | GSI1 `userId#createdAt` (my loans), GSI2 `status#start` (queues) |
-| `Reservations` | PK `unitId`, SK `date` | One item per unit per held day. Approval writes them in a `TransactWriteItems` with `attribute_not_exists` so overlapping allocations fail atomically. |
-| `UnitPossession` | PK `unitId` | Who physically has the unit now. **Handover** must also be atomic: one transaction that (a) conditions the loan on `status IN (approved, ready)`, (b) conditions this item on `attribute_not_exists(loanId)` (nobody else still holds the unit, including overdue borrowers), (c) re-checks the unit is `available`, and (d) writes the loan as `on_loan`. Return deletes the possession item. |
+- **Shared app (`src/app.js`)**: one REST router used identically by AWS Lambda (`src/lambda.js`) and the local loopback HTTP runner (`src/local.js`). Enforces CORS origin allowlist, Bearer token authentication, campus isolation, input validation (`src/validation/schemas.js`), and uniform `{ code, message }` error envelopes.
+- **Domain rules (`src/domain/`)**: pure Node ESM modules (`dates.js`, `availability.js`, `catalogue.js`, `stats.js`) with Singapore (`Asia/Singapore`, UTC+8) calendar semantics, zero React/Vite/browser dependencies.
+- **Repositories (`src/repositories/`)**:
+  - `dynamo/repo.js`: AWS SDK v3 `DynamoDBDocumentClient` implementation using `TransactWriteCommand` (`ConditionExpression` + `attribute_not_exists`) for atomic bookings, handovers, returns, cancellations, reallocations, extensions, and unique asset-tag/serial locks.
+  - `memory/repo.js`: in-process transactional adapter for fast unit tests and zero-dependency local dev without Docker/Java. (`src/lambda.js` rejects non-DynamoDB storage modes so production never falls back to sample data.)
+- **Uploads (`src/storage/`)**: `s3.js` creates short-lived staff-only presigned PUT URLs under server-generated keys (`campuses/<campusId>/equipment/<uuid>.<ext>`), verifies object existence/size/type with `HeadObject` before attaching, and returns short-lived presigned GET URLs (`photoUrls`) alongside durable object keys (`photos`). `localUpload.js` provides a loopback substitute writing to `.local-uploads/`.
 
-The browser tests (`src/tests/regressions.test.js`, `scripts/ui-regressions.mjs`) prove the rules on
-one browser's data only. They do **not** prove safety when two staff members act at the same time;
-that needs the conditional writes above plus a server-side test that fires concurrent handovers.
-| `Notifications` | PK `audience`, SK `at#id` | TTL after 90 days |
-| `Audit` | PK `entityId`, SK `at#id` | Append-only; the API role has no update/delete permission on this table |
+### DynamoDB schema (`server/src/repositories/dynamo/tables.js`)
 
-Multi-campus: every record carries `campusId`; staff are scoped to their campus by a Cognito
-custom attribute checked in Lambda. `City Campus` is already modelled as "planned".
+| Table | Primary Key | GSIs | Purpose & guards |
+| --- | --- | --- | --- |
+| `ChopeLah-Equipment` | PK `campusId`, SK `equipmentId` | `byCategory` (`campusCategory`, `equipmentId`) | Equipment catalogue models, category/collection metadata, public photo keys. |
+| `ChopeLah-Units` | PK `pk`, SK `sk` | `byCampus` (`campusId`, `sk`) | Stores physical units (`pk=equipmentId, sk=unitId`) AND campus-scoped conditional uniqueness locks (`pk=UNIQUE#ASSET_TAG#<campusId>, sk=<TAG>` and `pk=UNIQUE#SERIAL#<campusId>, sk=<SERIAL>`). Creating/updating a unit claims or swaps these lock items in a transaction with `attribute_not_exists(pk)` because GSIs cannot enforce uniqueness. |
+| `ChopeLah-Loans` | PK `loanId` | `byUser` (`userId`, `createdSort`), `byStatus` (`campusStatus`, `startSort`) | Loan requests, bookings, `bookedStart` + actual `start` collection date, extension state, condition/damage notes. |
+| `ChopeLah-Reservations` | PK `unitKey` (`campusId#unitId`), SK `date` | — | One item per reserved inclusive Singapore calendar date (`YYYY-MM-DD`). Prevents overlapping bookings atomically via `attribute_not_exists(date)` in a `TransactWriteItems` batch (explicitly checked against DynamoDB's 100-item transaction cap). |
+| `ChopeLah-UnitPossession` | PK `unitKey` (`campusId#unitId`) | — | Tracks physical custody (`loanId`, `holderUserId`, `handedOverAt`). Prevents double handover—even if a prior holder is overdue—and requires matching `loanId` on return. |
+| `ChopeLah-Notifications` | PK `audience`, SK `sortKey` | — | Per-user and staff-campus in-app notifications. |
+| `ChopeLah-Audit` | PK `campusId`, SK `sortKey` | `byLoan` (`loanId`, `sortKey`) | Append-only audit events written atomically inside the same `TransactWriteItems` transaction as each state change (`ConditionCheck` / `Put`). |
+| `ChopeLah-Meta` | PK `pk`, SK `sk` | — | Campus lending policies/settings, campuses, categories, collection points, kits, and project spotlights. |
+
+### Transaction & handover guards (plain English)
+
+1. **Pending requests hold no unit:** `POST /loans` records a `pending` request and counts model capacity, without touching `Reservations` or `UnitPossession`.
+2. **Approval allocates dates atomically:** `approveLoanAtomic` checks the loan is `pending`, reads the chosen unit, and runs a single `TransactWriteItems` containing: `Update` on the loan (`ConditionExpression: #st = :pending`), `ConditionCheck` on the unit (`status = available`, right `equipmentId` and `campusId`), one `Put` (`attribute_not_exists(date)`) in `Reservations` per inclusive SGT day, plus audit and notification `Put`s. Overlapping approvals fail cleanly with HTTP `409 CONFLICT` and zero partial writes.
+3. **Handover checks custody separately from calendar dates:** `collectLoanAtomic` supports both `ready -> on_loan` and the combined `approved -> ready -> on_loan` shortcut in **one** transaction. It verifies the assigned unit matches the model, is `available` (not retired/archived/maintenance), puts a new custody lock in `UnitPossession` guarded by `attribute_not_exists(unitKey)` (so an overdue borrower's unit cannot be handed to someone else), conditionally updates `Loans` (storing `bookedStart` if changed and `start = today`), claims any extra early-collection dates in `Reservations` with `attribute_not_exists(date)`, and writes one `Audit` event. If anything blocks handover, the entire transaction rolls back — leaving `approved` intact with no misleading "ready" notification.
+4. **Return verifies matching holder:** `returnLoanAtomic` deletes the `UnitPossession` item only if `loanId = :expectedLoanId`, deletes only future/held `Reservations` where `loanId = :expectedLoanId`, updates unit condition/maintenance if flagged, marks the loan `returned`, and records audit/notification items together.
+
+### Catalogue search & scaling limits
+
+`GET /equipment` filters and scores equipment in memory per campus (`domain/catalogue.js` with token synonym matching over name, brand, category, summary, accessories, and specs) and derives free-unit counts from `Units` minus `Reservations` and active `UnitPossession` overdue holds. For the current ~40–200 models per campus, querying one campus partition and scoring in memory executes in sub-millisecond time without external search infrastructure. Beyond ~1,000–2,000 models per campus (above typical DynamoDB `Query` 1 MB page limits or pagination thresholds), text search should move to pre-tokenised index items or Amazon OpenSearch.
+
+### Packaging distinction
+
+- **Lambda deployment ZIP (`server/dist/chopelah-lambda.zip` via `npm run package`)**: self-contained production Node ESM bundle (`src/lambda.js`, services, domain, `dynamo` repo, S3 adapter, production `node_modules`) with `src/auth/localAuth.js`, `src/local.js`, `tests/`, and `.local-uploads/` explicitly excluded.
+- **Assignment source ZIP**: the clean repository export (source + docs, without `node_modules/`, `dist/`, `.env`, or scratch build outputs).
+
+Multi-campus & future work: every record carries `campusId`; staff are scoped to their campus via Cognito claims or `TRUSTED_CAMPUS_MAP` (`City Campus` remains `planned`). EventBridge + SNS/SES reminder delivery, multi-campus provisioning, and waitlist endpoints remain for later parts.

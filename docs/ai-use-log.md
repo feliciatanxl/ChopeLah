@@ -104,3 +104,76 @@ staff dashboard, the blocked handover dialog, categories at 430 and the mobile d
 
 Not verified: concurrent handovers by two staff members (impossible with per-browser storage),
 screen readers, real devices, Lighthouse.
+
+---
+
+## Session 3 — Part 2 Backend (`server/`) and Full-Stack HTTP Integration
+
+- **Tool:** Antigravity coding assistant.
+- **Starting point:** Local commit `34dfd4b` (`feature/initial-frontend`) verified clean, tagged locally as `part1-frontend-v2` (leaving `part1-frontend-v1` untouched on `4256377`), and branched to `feature/backend-development`.
+
+### Changes
+
+- **Node.js 24 ESM Backend & Lambda Package (`server/`):**
+  - Implemented shared HTTP router (`src/app.js`), AWS Lambda API Gateway REST proxy entrypoint (`src/lambda.js`), and loopback-only local runner (`src/local.js`), plus `GET /health` and `/reference`.
+  - Implemented `DynamoRepo` (`src/repositories/dynamo/repo.js`) using AWS SDK v3 `TransactWriteCommand` with `Reservations` (`unitKey`, `date`), `UnitPossession` (`unitKey`), conditional campus-scoped `UNIQUE#ASSET_TAG#<campusId>` / `UNIQUE#SERIAL#<campusId>` lock items in `ChopeLah-Units`, conditional status transitions, atomic early/late handover (`bookedStart` preservation + combined `approved -> ready -> on_loan` shortcut), and matching-holder `returnLoanAtomic`. Included `MemoryRepo` (`src/repositories/memory/repo.js`) for local development and fast unit tests while rejecting non-DynamoDB modes inside `src/lambda.js`.
+  - Added S3 private presigned upload/read adapter (`src/storage/s3.js`) with `HeadObject` size/type verification, paired with a loopback substitute (`src/storage/localUpload.js`).
+  - Separated AWS Cognito authorizer verification (`src/auth/cognito.js` trusting verified API Gateway claims + `TRUSTED_CAMPUS_MAP`) from the explicit local HMAC test harness (`src/auth/localAuth.js`, excluded from `server/dist/chopelah-lambda.zip` by `scripts/package-lambda.mjs`).
+  - Added idempotent local DynamoDB setup/seed scripts (`scripts/setup-db.mjs`, `scripts/seed-db.mjs`) guarded against remote endpoints.
+- **Frontend HTTP Mode & Cognito Auth (`client/`):**
+  - Wired `src/services/httpApi.js`, `src/store/apiData.js`, `src/hooks/useData.js`, `src/store/session.js`, `src/components/ui/ApiState.jsx`, and public/student/staff pages so reads and mutations sync via the REST API with loading, retry, and error states while keeping Part 1 mock mode (`VITE_API_MODE=mock`) intact.
+  - Added `amazon-cognito-identity-js` session token retrieval (`src/services/auth.js`), disabled Cognito sign-in cleanly when pool env vars are unset, wired presigned photo uploads in `EquipmentFormPage.jsx`, and disabled unimplemented waitlist actions explicitly (`NOT_IMPLEMENTED`).
+- **Docs:** Updated [docs/api-contract.md](api-contract.md), [docs/architecture.md](architecture.md), and [server/README.md](../server/README.md).
+
+### Verification actually performed (Session 3)
+
+| Check | Result |
+| --- | --- |
+| `cd server; npm run lint` | 0 problems |
+| `cd server; npm test` | 10 passed, 0 failed, 1 skipped (`DynamoRepo` tested via stateful `TransactWriteCommand` mock + `MemoryRepo` + pure tests; live `DynamoDB Local` test skipped because no emulator was reachable at `http://127.0.0.1:8000`) |
+| `cd server; npm run package` | Built `server/dist/chopelah-lambda.zip` (3.92 MB, excluding `localAuth.js`/`local.js`/`tests/`) and verified extracted `src/lambda.js` returns `200 { status: 'ok', service: 'chopelah-api', storage: 'dynamodb', region: 'us-east-1' }` |
+| `cd client; npm run lint` | 0 problems |
+| `cd client; npm test` | 3 files, 49 passed (Vitest) |
+| `cd client; npm run build` | Succeeded |
+| `node client/scripts/e2e-flow.mjs` (mock preview, port 4173) | 12/12 steps passed, no console errors |
+| `node client/scripts/ui-regressions.mjs` (mock preview, port 4173) | 49/49 checks passed, no console errors |
+| `node client/scripts/e2e-http.mjs` (HTTP mode, two browser contexts against `src/local.js` + Vite) | 11/11 steps passed, no console errors |
+
+Not run / reserved for later setup: live `DynamoDB Local` container suite (Docker daemon/Java not running locally), real AWS Learner Lab (`us-east-1` / `LabRole`) Cognito + API Gateway + DynamoDB + S3 deployment tests, and reminder/waitlist endpoints.
+
+---
+
+## Session 4 — Pre-Deployment Verification & Refinement Pass
+
+- **Tool:** Antigravity coding assistant.
+- **Branch & Tags:** Continued on `feature/backend-development`; `part1-frontend-v1` and `part1-frontend-v2` preserved intact.
+
+### Changes
+
+- **DynamoDB Local (no Docker) & Seed Optimization:**
+  - Installed portable Eclipse Temurin JRE 21 (`openjdk version "21.0.13.1"`) and the official AWS DynamoDB Local v3.3.2 distribution outside the repo (`C:\Users\felth\.chopelah-tools\`) with persistent `-dbPath` storage (`-sharedDb`, dummy local credentials) on `127.0.0.1:8000`.
+  - Updated `DynamoRepo.seedAll` (`server/src/repositories/dynamo/repo.js`) to batch writes in 25-item chunks using `BatchWriteCommand`, fixed `npm run test:dynamo` in `server/package.json` to target `tests/dynamo.integration.test.js`, and expanded `tests/dynamo.integration.test.js` with persistent queries confirming zero duplicate reservations, zero partial writes on loser loans, zero duplicate audit/notification writes, concurrent handover locking, overdue handover blocks (`409 UNIT_OUT`), maintenance return locks (`409 UNIT_UNAVAILABLE`), and restart persistence.
+- **Cognito OAuth 2.0 PKCE Compatibility (`chopelah/api` scope):**
+  - Confirmed `amazon-cognito-identity-js@10.0.4` supports SRP/password Identity Provider flows only and cannot mint access tokens with custom resource-server OAuth scopes (`chopelah/api`) required by API Gateway REST `COGNITO_USER_POOLS` authorizers.
+  - Added OAuth 2.0 Authorization Code + PKCE (`S256`) flow in [client/src/services/auth.js](../client/src/services/auth.js), [CognitoCallbackPage.jsx](../client/src/pages/auth/CognitoCallbackPage.jsx), [router.jsx](../client/src/routes/router.jsx), [config.js](../client/src/services/config.js), and [SignInPage.jsx](../client/src/pages/auth/SignInPage.jsx) while preserving the existing sign-in design, rejecting SRP login when custom API scopes are enabled without `VITE_COGNITO_DOMAIN`, and adding unit tests in [auth.pkce.test.js](../client/src/tests/auth.pkce.test.js).
+  - Wired `REQUIRED_SCOPE=chopelah/api` in [server/src/config.js](../server/src/config.js), tightened access-token scope checks and `username`/`sub` `TRUSTED_CAMPUS_MAP` resolution in [server/src/auth/cognito.js](../server/src/auth/cognito.js) (since standard Cognito access tokens omit `email` and `custom:*` attributes), and added tests in [security-and-api.test.js](../server/tests/security-and-api.test.js).
+- **AWS Deployment Checklist & Docs:** Created [docs/aws-deployment.md](aws-deployment.md) and updated [server/README.md](../server/README.md).
+
+### Verification actually performed (Session 4)
+
+| Check | Result |
+| --- | --- |
+| `cd server; npm run db:setup` & `npm run db:seed` against DynamoDB Local (`127.0.0.1:8000`) | Created all 8 `ChopeLah-*` tables & GSIs; idempotently seeded 41 models, 205 physical units, and 261 loans (with local-only endpoint guard tested) |
+| `cd server; npm run lint` | 0 problems |
+| `cd server; npm test` (`DYNAMODB_ENDPOINT=http://127.0.0.1:8000`) | **11 passed, 0 failed, 0 skipped** (concurrency, handover, overdue/maintenance lock, weekday SGT recommendation, Cognito scope/claim & security tests, and real DynamoDB Local persistence/concurrency suite) |
+| `cd server; npm run package` + ZIP manifest inspection | Built `server/dist/chopelah-lambda.zip` (3.92 MB); 29 non-`node_modules` entries; 0 excluded files (`local.js`, `localAuth.js`, `localUpload.js`, `memory/`, `seed/`, `.env`, `tests/`); verified extracted `src/lambda.js` returns `200 { status: 'ok', service: 'chopelah-api', storage: 'dynamodb', region: 'us-east-1' }` |
+| `node client/scripts/e2e-http.mjs` (HTTP mode against `src/local.js` + `STORAGE_MODE=dynamodb` + DynamoDB Local) | All 11 browser steps passed across 2 contexts with zero console errors, plus verified `zoom-f3-field-recorder-2444` & loan `CL-VYZ9RK` (`returned`) persisted after restarting `src/local.js` |
+| `cd client; npm run lint` | 0 problems |
+| `cd client; npm test` | 4 files, 52 passed (including 3 PKCE tests) |
+| `cd client; npm run build` | Succeeded (1.55s) |
+| `node client/scripts/e2e-flow.mjs` (mock preview, port 4173) | 12/12 steps passed, zero console errors |
+| `node client/scripts/ui-regressions.mjs` (mock preview, port 4173) | 49 checks passed, zero console errors |
+
+Remaining limitations requiring live AWS (`us-east-1`, `LabRole`) verification after deployment: DynamoDB Local does not simulate distributed GSI eventual consistency, real 4 MB transaction throughput throttling, IAM `LabRole` policy enforcement, Cognito Hosted UI PKCE redirects + API Gateway `COGNITO_USER_POOLS` authorizer scope checks, or direct browser-to-S3 presigned `PUT` CORS uploads.
+
+
