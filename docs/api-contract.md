@@ -1,6 +1,6 @@
 # API contract
 
-Implemented by the Node.js 24 backend (`server/src/app.js`, exported for Lambda in `server/src/lambda.js` and served on loopback in `server/src/local.js`) and consumed by `client/src/services/httpApi.js` when `VITE_API_MODE=http`. `VITE_API_MODE=mock` continues to use `client/src/services/mockApi.js`.
+Implemented by the Node.js 24 backend (`server/src/app.js`, exported for Lambda in `server/src/lambda.js` and served on loopback in `server/src/local.js`) and consumed by `client/src/services/httpApi.js`.
 
 ## Authentication, campus isolation, and errors
 

@@ -151,10 +151,9 @@ Verify before deploying that the Learner Lab `LabRole` allows (or check IAM simu
 
 ## 9. Frontend Environment Variables (`client/` Build)
 
-Set these at build time (e.g. `client/.env.production`, never commit secrets):
+Set these at build time (e.g. `client/.env.production` or Amplify Hosting environment variables; never commit secrets):
 
 ```env
-VITE_API_MODE=http
 VITE_API_BASE_URL=https://<api-id>.execute-api.us-east-1.amazonaws.com/prod
 VITE_COGNITO_REGION=us-east-1
 VITE_COGNITO_USER_POOL_ID=us-east-1_<poolId>
@@ -162,16 +161,18 @@ VITE_COGNITO_CLIENT_ID=<spaClientId>
 VITE_COGNITO_DOMAIN=https://<prefix>.auth.us-east-1.amazoncognito.com
 VITE_COGNITO_REDIRECT_URI=https://<your-frontend-domain>/auth/callback
 VITE_COGNITO_SCOPE=openid profile email chopelah/api
-VITE_ENABLE_DEMO_AUTH=false
-VITE_ENABLE_LOCAL_TEST_AUTH=false
+# Optional institutional email domain check during account registration:
+VITE_STUDENT_EMAIL_DOMAIN=
 ```
+
+*(Note: `client/src/services/config.js` always uses HTTP mode and no longer reads legacy `VITE_API_MODE`, `VITE_ENABLE_DEMO_AUTH`, or `VITE_ENABLE_LOCAL_TEST_AUTH` flags.)*
 
 ---
 
 ## 10. Deployment Order
 
 1. Create the 8 DynamoDB tables (`PAY_PER_REQUEST`) and GSIs.
-2. Seed initial reference metadata (`REF#campuses`, `REF#locations#north`, `REF#categories`, `REF#kits`, `REF#projects`, `SETTINGS#north`) plus starting catalogue via an authorised admin/seed job or AWS CLI batch import.
+2. Seed **only legitimate operational data** into DynamoDB (`ChopeLah-Meta`: `pk=REF` items for `campuses`, `locations#north`, `categories`, `kits`, `projects`, and `pk=SETTINGS` `sk=north`; `ChopeLah-Equipment`: approved catalogue models; `ChopeLah-Units`: real physical inventory + `UNIQUE#ASSET_TAG` / `UNIQUE#SERIAL` lock items) via an authorised admin/catalogue import script or AWS CLI batch import. Do **not** run `server/scripts/seed-db.mjs` against production (and do not import demo users, fake borrowing history, or simulated notifications/audit entries).
 3. Create the private S3 photo bucket with public access blocked + CORS policy.
 4. Create the Cognito User Pool, `student`/`staff` groups, `chopelah/api` resource server scope, Hosted UI domain, and SPA App Client.
 5. Build `server/dist/chopelah-lambda.zip` (`cd server && npm run package`), upload to Lambda (`nodejs24.x`, `src/lambda.handler`, `LabRole`), and set environment variables.

@@ -80,11 +80,11 @@ In a second PowerShell terminal:
 ```powershell
 cd client
 npm install
-$env:VITE_API_MODE="http"
 $env:VITE_API_BASE_URL="http://127.0.0.1:3001"
-$env:VITE_ENABLE_LOCAL_TEST_AUTH="true"
 npm run dev
 ```
+
+*(Authenticated browser testing against AWS uses Cognito `VITE_COGNITO_*` env vars; automated API/E2E verification runs via `npm test` and `node scripts/e2e-http.mjs`.)*
 
 ### 4. Lint, test, and package Lambda ZIP
 

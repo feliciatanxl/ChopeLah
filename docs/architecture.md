@@ -1,26 +1,19 @@
 # Architecture
 
-## Today: frontend with a mock service layer
+## Frontend SPA (`client/src/`)
 
 ```
 React UI (pages, features, components)
-   │  reads via hooks/useData.js          writes via services/index.js → api.*
-   ▼                                                 ▼
-store/db.js (Zustand + localStorage) ◄── services/mockApi.js ── domain/*.js (pure rules)
+   │  reads via hooks/useData.js ──► store/apiData.js (runtime API cache)
+   │  writes via services/httpApi.js (Authorization: Bearer <accessToken>)
+   ▼
+REST API (server/src/app.js · local Node runner or API Gateway + Lambda)
 ```
 
-- **`src/domain/`** — the business rules as pure functions `(db, actor, input) → { db, ... }`:
-  availability, loan lifecycle, inventory, reminders, catalogue search and dashboard statistics.
-  They never mutate their input and throw `DomainError` with user-safe messages. These are what the
-  unit tests cover and what the future Lambda handlers should reuse.
-- **`src/services/`** — `api` is either `mockApi` (default) or `httpApi`, chosen by
-  `VITE_API_MODE`. Every method is async and mirrors a REST endpoint in `api-contract.md`.
-- **`src/store/`** — the demo database, the demo session (only a user id) and toasts.
-- **`src/mocks/seed.js`** — builds fictional data relative to today's date in Asia/Singapore, so
-  due dates, overdue items and history never go stale. "Reset demo data" rebuilds it.
-- **`src/domain/automations.js`** — the simulated daily scheduler: collection/return reminders,
-  overdue alerts, expiring unapproved requests and releasing no-shows. Each message has a dedupe key,
-  so it is safe to run on every load.
+- **`src/domain/`** — shared domain constants (`CONDITIONS`, `CATEGORIES_META`, `TRANSITIONS`), catalogue filter/sort helpers, date availability validation, and statistics derivations.
+- **`src/services/`** — `httpApi.js` communicates with `VITE_API_BASE_URL`, mapping network/unconfigured states cleanly into user-safe unavailable errors without falling back to sample data. `auth.js` implements Cognito Hosted UI OAuth 2.0 Authorization Code + PKCE (`S256`) and standard Cognito credentials sign-in when configured.
+- **`src/store/`** — `useHttpSession` persists authenticated Cognito / Cognito PKCE user profiles (`chopelah-http-session`, ignoring legacy browser demo/local keys); `useApiData` caches scoped API slices and refreshes after mutations.
+- **Test fixtures** — automated Vitest and Playwright regression suites use isolated test fixtures (`tests/ui.test.jsx`, `scripts/ui-regressions.mjs`, `scripts/e2e-http.mjs`) that are excluded from production Vite bundles.
 
 ### Key rules
 

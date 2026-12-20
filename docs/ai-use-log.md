@@ -177,3 +177,33 @@ Not run / reserved for later setup: live `DynamoDB Local` container suite (Docke
 Remaining limitations requiring live AWS (`us-east-1`, `LabRole`) verification after deployment: DynamoDB Local does not simulate distributed GSI eventual consistency, real 4 MB transaction throughput throttling, IAM `LabRole` policy enforcement, Cognito Hosted UI PKCE redirects + API Gateway `COGNITO_USER_POOLS` authorizer scope checks, or direct browser-to-S3 presigned `PUT` CORS uploads.
 
 
+
+---
+
+## Session 6 — Pre-AWS Production Readiness & Demonstration Content Removal (`feature/ui-ux-refinement`)
+
+### Goals
+
+- Remove all demonstration UI controls, hardcoded credentials/codes, simulated flows, technical implementation leakage (`Cognito`, `DynamoDB`, `SNS`, `SES`, `S3`, `VITE_*`, `IT2126`, `demo.edu.sg`), and automatic mock/demo fallbacks across the entire frontend.
+- Default the frontend build and normal development runtime strictly to HTTP API mode, ignore legacy browser demo/local sessions, and design polished Pre-AWS unavailable, loading, and empty states.
+- Preserve Cognito OAuth 2.0 Authorization Code + PKCE (`chopelah/api`), backend Lambda/DynamoDB architecture, ChopeLah branding, and isolated test coverage.
+
+### Changes
+
+- **Runtime & Auth Hardening:**
+  - Removed runtime `DemoMenu` component and removed demo/local-test auth controls from [client/src/services/config.js](../client/src/services/config.js), [auth.js](../client/src/services/auth.js), [index.js](../client/src/services/index.js), [httpApi.js](../client/src/services/httpApi.js), [session.js](../client/src/store/session.js), [useData.js](../client/src/hooks/useData.js), and [client/.env.example](../client/.env.example).
+  - Moved non-fictional UI taxonomy/condition constants (`CONDITIONS`, `conditionLabel`, `CATEGORIES_META`, `categoryById`) to [client/src/domain/constants.js](../client/src/domain/constants.js) and wired [apiData.js](../client/src/store/apiData.js) so production bundles no longer pull in `@/mocks/*`.
+  - Restricted `useCurrentUser()` / `getActor()` strictly to `cognito` and `cognito-pkce` sessions so legacy `chopelah-demo-session` and `local` sessions cannot authenticate.
+- **UI/UX Copy & Pre-AWS Experience:**
+  - Refined all layouts (`AuthLayout`, `FocusLayout`, `PublicLayout`, `StudentLayout`, `StaffLayout`, `RootLayout`), auth screens (`SignInPage`, `AccountSetupPage`, `ForgotPasswordPage`, `VerifyCodePage`, `ResetPasswordPage`, `CognitoCallbackPage`), public pages (`HomePage`, `HeroScene`, `HowItWorks`, `CataloguePage`, `EquipmentPage`, `KitsPage`, `KitDetailPage`, `HelpPage`, `LegalPage`), student portal pages, and staff portal pages (including removing simulated badges/previews, Environment & Reset Demo panels, and updating reminder actions to `"In-app reminder sent"` in both client UI and [server/src/services/loanService.js](../server/src/services/loanService.js)).
+  - Fixed a post-mutation cache-refresh issue in [BorrowPage.jsx](../client/src/pages/student/BorrowPage.jsx) and [EquipmentPage.jsx](../client/src/pages/public/EquipmentPage.jsx) so submitting a request cleanly preserves confirmation state during background refetching.
+- **Test Isolation:** Updated [client/src/tests/ui.test.jsx](../client/src/tests/ui.test.jsx), [e2e-http.mjs](../client/scripts/e2e-http.mjs), [ui-regressions.mjs](../client/scripts/ui-regressions.mjs), and [screenshots.mjs](../client/scripts/screenshots.mjs) to use isolated test fixtures.
+- **Pre-AWS Config Audit & Verification:**
+  - Reconciled [client/.env.example](../client/.env.example), [docs/aws-deployment.md](aws-deployment.md), [server/README.md](../server/README.md), and [README.md](../README.md) with implemented env vars (`CORS_ORIGINS`, `S3_PHOTO_BUCKET`, `TABLE_*`, `VITE_API_BASE_URL`, `VITE_COGNITO_*`, `VITE_STUDENT_EMAIL_DOMAIN`; removed legacy `VITE_API_MODE`, `VITE_ENABLE_DEMO_AUTH`, `VITE_ENABLE_LOCAL_TEST_AUTH` references) and clarified non-demo production seed requirements.
+  - Re-ran post-edit verification:
+    - `cd client; npm run lint` — 0 problems
+    - `cd client; npm test` — 4 test files, 55 tests passed
+    - `cd client; npm run build` — succeeded in 4.35s
+    - `cd server; npm run lint` — 0 problems
+    - `cd server; npm test` — 10 passed, 0 failed, 1 skipped (`dynamo.integration.test.js`, DynamoDB Local not running on `127.0.0.1:8000`)
+    - `cd server; npm run package` — built `server/dist/chopelah-lambda.zip` (3.92 MB) and verified extracted `src/lambda.handler` (`200 { status: 'ok', service: 'chopelah-api', storage: 'dynamodb', region: 'us-east-1' }`)
