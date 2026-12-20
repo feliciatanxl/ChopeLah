@@ -14,8 +14,8 @@ export function AuthLayout() {
   const { pathname } = useLocation();
   const [title, sub] = COPY[pathname] ?? COPY.default;
   return (
-    <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
-      <div className="flex flex-col px-5 py-6 sm:px-10 lg:px-16">
+    <div className="grid min-h-dvh grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+      <div className="flex min-w-0 flex-col px-5 py-6 sm:px-10 lg:px-16">
         <div className="flex items-center justify-between">
           <Link to="/" aria-label="ChopeLah home">
             <Logo />
@@ -40,7 +40,7 @@ export function AuthLayout() {
           </defs>
           <rect width="100%" height="100%" fill="url(#auth-grid)" />
         </svg>
-        <div className="relative flex h-full flex-col justify-between p-14 xl:p-16">
+        <div className="relative flex h-full flex-col justify-center gap-14 p-14 xl:p-16">
           <div>
             <p className="font-display text-sm font-semibold uppercase tracking-[0.12em] text-butter-300">See it. Chope it. Borrow it.</p>
             <h2 className="mt-4 max-w-md text-[44px] font-extrabold leading-[1.05] text-white">{title}</h2>

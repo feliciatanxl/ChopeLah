@@ -1,0 +1,25 @@
+# AWS Amplify Hosting build spec (monorepo: the app lives in /client).
+# SPA rewrite: add this rule in Amplify Console → Rewrites and redirects:
+#   Source:  </^[^.]+$|\.(?!(css|gif|ico|jpg|jpeg|js|png|txt|svg|woff|woff2|ttf|map|json|webp)$)([^.]+$)/>
+#   Target:  /index.html
+#   Type:    200 (Rewrite)
+version: 1
+applications:
+  - appRoot: client
+    frontend:
+      phases:
+        preBuild:
+          commands:
+            - npm ci
+        build:
+          commands:
+            - npm run lint
+            - npm test
+            - npm run build
+      artifacts:
+        baseDirectory: dist
+        files:
+          - '**/*'
+      cache:
+        paths:
+          - node_modules/**/*

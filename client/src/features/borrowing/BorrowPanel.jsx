@@ -36,7 +36,7 @@ export function useCalendarData(equipmentId) {
  * can't be borrowed for the chosen dates it offers deterministic alternatives:
  * next free dates, similar items, and the waitlist.
  */
-export function BorrowPanel({ equipment, value, onChange, variant = 'panel' }) {
+export function BorrowPanel({ equipment, value, onChange, variant = 'panel', showAction = true, months = 1 }) {
   const db = useDb();
   const user = useCurrentUser();
   const navigate = useNavigate();
@@ -104,7 +104,7 @@ export function BorrowPanel({ equipment, value, onChange, variant = 'panel' }) {
       </div>
 
       <div className="mt-3 flex justify-center">
-        <RangeCalendar value={value} onChange={onChange} min={cal.min} max={cal.max} booked={cal.booked} limited={cal.limited} />
+        <RangeCalendar value={value} onChange={onChange} min={cal.min} max={cal.max} booked={cal.booked} limited={cal.limited} months={months} />
       </div>
       <CalendarLegend className="mt-1 justify-center" />
 
@@ -159,10 +159,14 @@ export function BorrowPanel({ equipment, value, onChange, variant = 'panel' }) {
         )}
       </div>
 
-      <Button size="xl" className="mt-5 w-full" disabled={!canChope} onClick={chope}>
-        Chope This Item
-      </Button>
-      <p className="mt-3 text-center text-[12.5px] text-ink-3">Requests are reviewed by staff within one working day. Borrowing is free.</p>
+      {showAction && (
+        <>
+          <Button size="xl" className="mt-5 w-full" disabled={!canChope} onClick={chope}>
+            Chope This Item
+          </Button>
+          <p className="mt-3 text-center text-[12.5px] text-ink-3">Requests are reviewed by staff within one working day. Borrowing is free.</p>
+        </>
+      )}
     </div>
   );
 }

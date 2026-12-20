@@ -63,7 +63,7 @@ export function Th({ children, sort, sortKey, onSort, className, align = 'left' 
   return (
     <th scope="col" aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined} className={cn('whitespace-nowrap px-4 py-2.5 text-[11.5px] font-semibold uppercase tracking-wider text-ink-3', align === 'right' && 'text-right', className)}>
       {sortKey ? (
-        <button type="button" onClick={() => onSort(sortKey)} className={cn('inline-flex items-center gap-1 hover:text-ink', active && 'text-ink')}>
+        <button type="button" onClick={() => onSort(sortKey)} className={cn('inline-flex items-center gap-1 uppercase tracking-wider hover:text-ink', active && 'text-ink')}>
           {children}
           <Icon className="size-3" aria-hidden />
         </button>

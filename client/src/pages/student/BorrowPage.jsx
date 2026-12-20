@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { ArrowLeft, ArrowRight, MapPin, Clock3, PackageOpen, ShieldCheck, Pencil, Ticket, CircleExclamationPoint, Bell, Info } from 'lucide-react';
 import { useDb, useEquipment } from '@/hooks/useData';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useCurrentUser } from '@/store/session';
 import { api } from '@/services';
 import { toast } from '@/store/toast';
@@ -123,6 +124,7 @@ export default function BorrowPage() {
   const user = useCurrentUser();
   const navigate = useNavigate();
   const eq = useEquipment(id);
+  const isWide = useMediaQuery('(min-width: 768px)');
   const [step, setStep] = useState(sp.get('start') && sp.get('end') ? 1 : 0);
   const [dates, setDates] = useState({ start: sp.get('start') ?? '', end: sp.get('end') ?? '' });
   const [agree, setAgree] = useState(false);
@@ -197,8 +199,8 @@ export default function BorrowPage() {
           <AnimatePresence mode="wait">
             <motion.div key={step} initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -16 }} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}>
               {step === 0 && (
-                <div className="max-w-[440px]">
-                  <BorrowPanel equipment={eq} value={dates} onChange={setDates} variant="sheet" />
+                <div className="max-w-2xl rounded-[24px] bg-white p-5 ring-1 ring-line sm:p-7">
+                  <BorrowPanel equipment={eq} value={dates} onChange={setDates} variant="sheet" showAction={false} months={isWide ? 2 : 1} />
                 </div>
               )}
 

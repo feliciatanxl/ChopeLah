@@ -30,7 +30,7 @@ export function Logo({ className, tone = 'dark', size = 34, wordmark = true }) {
     <span className={cn('inline-flex items-center gap-2.5', className)}>
       <LogoMark size={size} tone={tone === 'light' ? 'yellow' : 'brand'} />
       {wordmark && (
-        <span className={cn('font-display text-[21px] font-extrabold leading-none tracking-[-0.035em]', text)}>
+        <span className={cn('font-display text-[21px] font-extrabold leading-none tracking-[-0.035em] max-[359px]:sr-only', text)}>
           Chope<span className={lah}>Lah</span>
         </span>
       )}
