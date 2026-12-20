@@ -47,6 +47,10 @@ export const routes = [
         ],
       },
       {
+        element: <AuthLayout />,
+        children: [{ path: 'auth/callback', element: L(() => import('@/pages/auth/CognitoCallbackPage')) }],
+      },
+      {
         element: (
           <RedirectIfSignedIn>
             <AuthLayout />

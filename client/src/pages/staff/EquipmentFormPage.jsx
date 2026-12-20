@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { ChevronRight, ImagePlus, X, Info } from 'lucide-react';
 import { useDb } from '@/hooks/useData';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
-import { api } from '@/services';
+import { api, config } from '@/services';
 import { toast } from '@/store/toast';
 import { StaffHeader, Panel } from '@/features/staff/StaffUI';
 import { Button, ButtonLink } from '@/components/ui/Button';
@@ -44,8 +44,16 @@ export default function EquipmentFormPage() {
   const navigate = useNavigate();
   const existing = id ? db.equipment.find((e) => e.id === id) : null;
   const creating = !id;
-  const [photos, setPhotos] = useState(existing?.photos ?? []);
+  const isHttp = config.apiMode === 'http';
+  const [photos, setPhotos] = useState(() => {
+    if (!existing) return [];
+    if (isHttp && existing.photoKeys?.length) {
+      return existing.photoKeys.map((key, i) => ({ key, url: existing.photos?.[i] ?? '' }));
+    }
+    return (existing.photos ?? []).map((url) => ({ key: null, url }));
+  });
   const [photoError, setPhotoError] = useState('');
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   useDocumentTitle(creating ? 'Add equipment' : `Edit ${existing?.name ?? ''}`);
 
   const { register, handleSubmit, formState, watch } = useForm({
@@ -70,21 +78,34 @@ export default function EquipmentFormPage() {
   if (id && !existing) return <EmptyState title="Equipment not found" action={<ButtonLink to="/staff/inventory">Inventory</ButtonLink>} />;
   const category = watch('category');
 
-  const onFiles = (files) => {
+  const onFiles = async (files) => {
     setPhotoError('');
-    [...files].slice(0, MAX_PHOTOS - photos.length).forEach((f) => {
+    const slice = [...files].slice(0, MAX_PHOTOS - photos.length);
+    for (const f of slice) {
       if (!['image/jpeg', 'image/png', 'image/webp'].includes(f.type)) {
         setPhotoError('Use JPG, PNG or WebP images.');
-        return;
+        continue;
       }
       if (f.size > MAX_PHOTO_BYTES) {
         setPhotoError(`${f.name} is over 1 MB. Compress it first.`);
-        return;
+        continue;
       }
-      const reader = new FileReader();
-      reader.onload = () => setPhotos((p) => [...p, reader.result].slice(0, MAX_PHOTOS));
-      reader.readAsDataURL(f);
-    });
+      if (isHttp) {
+        setUploadingPhoto(true);
+        try {
+          const uploaded = await api.uploadEquipmentPhoto(f, existing?.id ?? 'draft');
+          setPhotos((p) => [...p, { key: uploaded.key, url: uploaded.previewUrl }].slice(0, MAX_PHOTOS));
+        } catch (err) {
+          setPhotoError(err.message);
+        } finally {
+          setUploadingPhoto(false);
+        }
+      } else {
+        const reader = new FileReader();
+        reader.onload = () => setPhotos((p) => [...p, { key: null, url: reader.result }].slice(0, MAX_PHOTOS));
+        reader.readAsDataURL(f);
+      }
+    }
   };
 
   const onSubmit = async (v) => {
@@ -100,7 +121,7 @@ export default function EquipmentFormPage() {
       accessories: lines(v.accessories),
       requirements: lines(v.requirements),
       specs: Object.fromEntries(lines(v.specs).map((l) => [l.slice(0, l.indexOf(':')).trim(), l.slice(l.indexOf(':') + 1).trim()])),
-      photos,
+      ...(isHttp ? { photoKeys: photos.map((p) => p.key).filter(Boolean) } : { photos: photos.map((p) => p.url) }),
     };
     try {
       if (creating) {
@@ -202,9 +223,9 @@ export default function EquipmentFormPage() {
         <aside className="space-y-5">
           <Panel title="Photos" description={`Up to ${MAX_PHOTOS} · JPG, PNG, WebP · 1 MB each`} bodyClassName="p-5">
             <div className="grid grid-cols-2 gap-3">
-              {photos.map((src, i) => (
-                <div key={i} className="group relative aspect-[4/3] overflow-hidden rounded-xl bg-mist ring-1 ring-line">
-                  <img src={src} alt={`Uploaded photo ${i + 1}`} className="h-full w-full object-cover" />
+              {photos.map((p, i) => (
+                <div key={p.key || i} className="group relative aspect-[4/3] overflow-hidden rounded-xl bg-mist ring-1 ring-line">
+                  <img src={p.url} alt={`Uploaded photo ${i + 1}`} className="h-full w-full object-cover" />
                   {i === 0 && <span className="absolute left-1.5 top-1.5 rounded-md bg-navy-900/80 px-1.5 py-0.5 text-[10px] font-bold text-white">Cover</span>}
                   <button type="button" onClick={() => setPhotos((p) => p.filter((_, j) => j !== i))} className="absolute right-1.5 top-1.5 grid size-7 place-items-center rounded-full bg-white/95 text-ink shadow-sm hover:bg-white" aria-label={`Remove photo ${i + 1}`}>
                     <X className="size-4" aria-hidden />
@@ -227,14 +248,14 @@ export default function EquipmentFormPage() {
               </div>
             )}
             <p className="mt-4 flex items-start gap-2 text-[12px] text-ink-4">
-              <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden /> Demo stores photos in this browser. Production uploads go to S3 via a pre-signed URL.
+              <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden /> {isHttp ? 'Photos upload via short-lived pre-signed requests and are verified before saving.' : 'Demo stores photos in this browser. Production uploads go to S3 via a pre-signed URL.'}
             </p>
           </Panel>
           <div className="flex gap-2 xl:sticky xl:top-20">
             <ButtonLink to={creating ? '/staff/inventory' : `/staff/inventory/${existing.id}`} variant="secondary" className="flex-1">
               Cancel
             </ButtonLink>
-            <Button type="submit" loading={isSubmitting} className="flex-[2]">
+            <Button type="submit" loading={isSubmitting || uploadingPhoto} disabled={uploadingPhoto} className="flex-[2]">
               {creating ? 'Create equipment' : 'Save changes'}
             </Button>
           </div>
