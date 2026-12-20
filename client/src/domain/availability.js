@@ -6,7 +6,7 @@
  * NOTE: In production these checks must run server-side inside a DynamoDB
  * conditional write / transaction. Client-side checks only improve UX.
  */
-import { addDays, diffDays, isWeekend, loanDays, maxISO, todayISO } from '@/lib/dates';
+import { addDays, diffDays, formatDate, formatRange, isWeekend, loanDays, maxISO, todayISO } from '@/lib/dates';
 import { HOLDING_STATUSES, UNIT_STATUS, DEFAULT_SETTINGS } from './constants';
 
 /** Overlap for inclusive date ranges. */
@@ -130,21 +130,50 @@ export function validateDates({ start, end, maxLoanDays }, settings = DEFAULT_SE
 }
 
 /**
- * Smart availability: the earliest start date (on or after `from`) where at
- * least one unit is free for `length` days, respecting weekday rules.
+ * Smart availability: the earliest window (starting on or after `from`) of
+ * exactly `length` inclusive days that passes every booking rule and has one
+ * specific unit free throughout. Never shortens the request: if no such
+ * window exists inside the booking period it returns null.
+ * Weekends inside the range are fine; only the collect/return days are checked.
  */
-export function nextAvailableRange(db, equipmentId, length, from, settings = DEFAULT_SETTINGS, today = todayISO()) {
+export function nextAvailableRange(db, equipmentId, length, from, settings = DEFAULT_SETTINGS, today = todayISO(), { excludeLoanId } = {}) {
+  const eq = db.equipment.find((e) => e.id === equipmentId);
+  const days = Math.floor(Number(length));
+  if (!eq || !(days >= 1) || days > eq.maxLoanDays) return null;
   const limit = latestStart(settings, today);
-  let start = maxISO(from, earliestStart(settings, today));
-  for (let guard = 0; guard < 120 && start <= limit; guard += 1) {
-    if (!(settings.weekdaysOnly && isWeekend(start))) {
-      let end = addDays(start, Math.max(0, length - 1));
-      if (settings.weekdaysOnly) while (isWeekend(end)) end = addDays(end, -1);
-      if (end < start) end = start;
-      if (freeUnits(db, equipmentId, start, end, { today }).length > 0) return { start, end };
-    }
-    start = addDays(start, 1);
+  for (let start = maxISO(from || today, earliestStart(settings, today)); start <= limit; start = addDays(start, 1)) {
+    const end = addDays(start, days - 1);
+    if (validateDates({ start, end, maxLoanDays: eq.maxLoanDays }, settings, today).length) continue;
+    if (freeUnits(db, equipmentId, start, end, { today, excludeLoanId }).length > 0) return { start, end };
   }
+  return null;
+}
+
+/**
+ * Why a specific loan can't be handed over right now (null if it can).
+ * Re-checks the allocated physical unit at the moment of handover: it must
+ * exist, match the model, be serviceable, not still be out with another
+ * borrower (even if their due date has passed), and not be held by another
+ * reservation for the possession period (today → return date).
+ */
+export function handoverBlocker(db, loan, today = todayISO()) {
+  if (!loan.unitId) return { code: 'NO_UNIT', message: 'No unit is allocated to this loan yet. Allocate a unit before handing it over.' };
+  const unit = db.units.find((u) => u.id === loan.unitId);
+  if (!unit || unit.equipmentId !== loan.equipmentId) return { code: 'BAD_UNIT', message: 'The allocated unit doesn’t match this equipment. Reallocate a correct unit.', details: { unitId: loan.unitId } };
+  const tag = unit.assetTag;
+  if (unit.status === 'retired') return { code: 'UNIT_UNAVAILABLE', message: `${tag} has been archived. Reallocate another unit.`, details: { unitId: unit.id } };
+  if (unit.status === 'maintenance') return { code: 'UNIT_UNAVAILABLE', message: `${tag} is in maintenance${unit.maintenance?.reason ? ` (${unit.maintenance.reason})` : ''}. Reallocate another unit.`, details: { unitId: unit.id } };
+  const out = db.loans.find((l) => l.id !== loan.id && l.unitId === unit.id && l.status === 'on_loan');
+  if (out) {
+    const who = db.users.find((u) => u.id === out.userId)?.name ?? 'another borrower';
+    return {
+      code: 'UNIT_OUT',
+      message: `${tag} is still on loan to ${who} (${out.id}, due ${formatDate(out.end)}${out.end < today ? ', overdue' : ''}). Reallocate a free unit or wait for the return.`,
+      details: { unitId: unit.id, blockingLoanId: out.id },
+    };
+  }
+  const clash = db.loans.find((l) => l.id !== loan.id && l.unitId === unit.id && HOLDING_STATUSES.includes(l.status) && rangesOverlap(today, loan.end, l.start, effectiveEnd(l, today)));
+  if (clash) return { code: 'CONFLICT', message: `${tag} is booked for ${clash.id} (${formatRange(clash.start, clash.end)}) during this loan. Reallocate a free unit.`, details: { unitId: unit.id, blockingLoanId: clash.id } };
   return null;
 }
 

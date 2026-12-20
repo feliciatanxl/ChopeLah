@@ -18,8 +18,12 @@ export function inventorySummary(db, today = todayISO()) {
 
 export function loanSummary(db, today = todayISO()) {
   const eff = db.loans.map((l) => effectiveStatus(l, today));
+  const pending = eff.filter((s) => s === 'pending').length;
+  const extensions = db.loans.filter((l) => l.status === 'on_loan' && l.extension?.status === 'pending').length;
   return {
-    pending: eff.filter((s) => s === 'pending').length,
+    pending,
+    extensions,
+    queue: pending + extensions,
     active: eff.filter((s) => s === 'on_loan' || s === 'overdue').length,
     overdue: eff.filter((s) => s === 'overdue').length,
     toCollect: db.loans.filter((l) => ['approved', 'ready'].includes(l.status) && l.start <= addDays(today, 1)).length,

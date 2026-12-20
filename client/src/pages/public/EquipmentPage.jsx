@@ -8,7 +8,7 @@ import { useCurrentUser } from '@/store/session';
 import { api } from '@/services';
 import { modelAvailability } from '@/domain/availability';
 import { conditionLabel } from '@/mocks/catalog';
-import { formatDayDate, loanDays } from '@/lib/dates';
+import { formatDayDate, formatRange, loanDays } from '@/lib/dates';
 import { cn } from '@/lib/utils';
 import { EquipmentImage, imageFor } from '@/components/equipment/EquipmentImage';
 import { EquipmentCard, UnitDots } from '@/components/equipment/EquipmentCard';
@@ -23,7 +23,6 @@ function Gallery({ eq, tint }) {
   const views = useMemo(() => {
     const v = [{ id: 'main', label: 'Studio view', src: imageFor(eq) }];
     (eq.photos ?? []).slice(1).forEach((p, i) => v.push({ id: `photo-${i}`, label: `Photo ${i + 2}`, src: p }));
-    v.push({ id: 'detail', label: 'Close-up', src: imageFor(eq), zoom: true });
     v.push({ id: 'box', label: 'In the box', box: true });
     return v;
   }, [eq]);
@@ -74,7 +73,7 @@ function Gallery({ eq, tint }) {
         ref={ref}
         onMouseMove={onMove}
         onMouseLeave={() => setZoom(null)}
-        className={cn('group relative aspect-[4/3] overflow-hidden rounded-[28px]', !view.box && 'cursor-zoom-in')}
+        className={cn('group relative mt-6 aspect-[4/3] overflow-hidden rounded-[28px] lg:aspect-[16/10]', !view.box && 'cursor-zoom-in')}
         style={{ background: `radial-gradient(100% 80% at 50% 10%, #ffffff 0%, rgb(255 255 255 / 0) 62%), ${tint}` }}
       >
         <AnimatePresence mode="wait">
@@ -88,7 +87,7 @@ function Gallery({ eq, tint }) {
           </button>
         )}
       </div>
-      <div className="mt-3 grid grid-cols-4 gap-3" role="tablist" aria-label="Product images">
+      <div className="mt-3 flex gap-3" role="tablist" aria-label="Product images">
         {views.map((v, i) => (
           <button
             key={v.id}
@@ -97,7 +96,7 @@ function Gallery({ eq, tint }) {
             aria-selected={i === active}
             aria-label={v.label}
             onClick={() => setActive(i)}
-            className={cn('relative aspect-[4/3] overflow-hidden rounded-2xl ring-2 ring-offset-2 ring-offset-porcelain transition', i === active ? 'ring-cobalt-500' : 'ring-transparent hover:ring-line-strong')}
+            className={cn('relative aspect-[4/3] w-24 shrink-0 overflow-hidden rounded-2xl ring-2 ring-offset-2 ring-offset-porcelain transition sm:w-28', i === active ? 'ring-cobalt-500' : 'ring-transparent hover:ring-line-strong')}
             style={{ background: tint }}
           >
             {v.box ? (
@@ -155,6 +154,8 @@ export default function EquipmentPage() {
   }, [eq?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const today = modelAvailability(db, id);
+  const selected = Boolean(dates.start && dates.end);
+  const shown = selected ? modelAvailability(db, id, dates.start, dates.end) : today;
   const cat = db.categories.find((c) => c.id === eq?.category);
   const loc = db.locations.find((l) => l.id === eq?.location);
   const related = useMemo(
@@ -200,41 +201,44 @@ export default function EquipmentPage() {
 
       <div className="mt-5 grid gap-10 lg:grid-cols-[minmax(0,1fr)_400px] xl:gap-14">
         <div className="min-w-0">
-          <Gallery eq={eq} tint={cat.tint} />
-
-          <div className="mt-8">
-            <div className="flex items-start justify-between gap-4">
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-cobalt-600">
-                  {cat.name} · {eq.brand}
-                </p>
-                <h1 className="mt-1.5 text-[30px] font-extrabold leading-[1.1] sm:text-[38px]">{eq.name}</h1>
-                <p className="mt-3 max-w-2xl text-[17px] leading-relaxed text-ink-2">{eq.summary}</p>
-              </div>
-              <FavouriteButton equipment={eq} variant="plain" className="shrink-0" />
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-cobalt-600">
+                {cat.name} · {eq.brand}
+              </p>
+              <h1 className="mt-1 text-[28px] font-extrabold leading-[1.1] sm:text-[36px]">{eq.name}</h1>
+              <p className="mt-2 max-w-2xl text-[16px] leading-relaxed text-ink-2">{eq.summary}</p>
             </div>
-            <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {[
-                { icon: Boxes, label: 'Available today', value: (
-                  <span className="flex items-center gap-2">
-                    <span className="num">{today.free} of {today.total}</span>
-                    <UnitDots free={today.free} total={today.total} max={6} />
-                  </span>
-                ) },
-                { icon: Clock3, label: 'Max loan', value: `${eq.maxLoanDays} days` },
-                { icon: MapPin, label: 'Collect at', value: loc.short },
-                { icon: ShieldCheck, label: 'Condition', value: Object.keys(conditions).length ? conditionLabel(Object.entries(conditions).sort((a, b) => b[1] - a[1])[0][0]) : '—' },
-              ].map((k) => (
-                <div key={k.label} className="rounded-2xl bg-white p-4 ring-1 ring-line">
-                  <dt className="flex items-center gap-1.5 text-[12px] font-semibold text-ink-3">
-                    <k.icon className="size-3.5" aria-hidden /> {k.label}
-                  </dt>
-                  <dd className="mt-1.5 text-[15px] font-bold text-ink">{k.value}</dd>
-                </div>
-              ))}
-            </dl>
+            <FavouriteButton equipment={eq} variant="plain" className="shrink-0" />
           </div>
+          <dl className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            {[
+              {
+                icon: Boxes,
+                label: selected ? `Free ${formatRange(dates.start, dates.end)}` : 'Available today',
+                value: (
+                  <span className="flex items-center gap-2">
+                    <span className={cn('num', shown.free === 0 && 'text-danger')}>
+                      {shown.free} of {shown.total}
+                    </span>
+                    <UnitDots free={shown.free} total={shown.total} max={6} />
+                  </span>
+                ),
+              },
+              { icon: Clock3, label: 'Max loan', value: `${eq.maxLoanDays} days` },
+              { icon: MapPin, label: 'Collect at', value: loc.short },
+              { icon: ShieldCheck, label: 'Condition', value: Object.keys(conditions).length ? conditionLabel(Object.entries(conditions).sort((x, y) => y[1] - x[1])[0][0]) : '—' },
+            ].map((k) => (
+              <div key={k.icon.displayName ?? k.label} className="min-w-0 rounded-2xl bg-white px-4 py-3 ring-1 ring-line">
+                <dt className="flex items-center gap-1.5 truncate text-[12px] font-semibold text-ink-3">
+                  <k.icon className="size-3.5 shrink-0" aria-hidden /> <span className="truncate">{k.label}</span>
+                </dt>
+                <dd className="mt-1 truncate text-[15px] font-bold text-ink">{k.value}</dd>
+              </div>
+            ))}
+          </dl>
 
+          <Gallery eq={eq} tint={cat.tint} />
           <div className="mt-8">
             <Section title="About this item" id="about">
               <p className="max-w-2xl text-[16px] leading-relaxed text-ink-2">{eq.description}</p>

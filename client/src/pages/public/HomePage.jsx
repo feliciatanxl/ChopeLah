@@ -29,10 +29,11 @@ function Hero() {
   const models = db.equipment.filter((e) => !e.archived).length;
   const units = db.units.filter((u) => u.status !== 'retired').length;
   return (
-    <section className="relative overflow-hidden pb-6 pt-4 sm:pt-8 lg:pb-10">
-      <div className="container-page grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.02fr)] lg:gap-12">
-        <div className="relative z-10">
-          <motion.p initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="inline-flex items-center gap-2 rounded-full bg-white py-1 pl-1 pr-3 text-[13px] font-semibold text-ink-2 shadow-xs ring-1 ring-line">
+    // overflow-x-clip (not hidden) so the search suggestions can extend below the section.
+    <section className="relative overflow-x-clip pb-6 pt-3 sm:pt-8 lg:pb-10">
+      <div className="container-page grid gap-5 sm:gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.02fr)] lg:grid-rows-[auto_auto] lg:gap-x-12 lg:gap-y-0">
+        <div className="relative z-20 lg:col-start-1 lg:row-start-1 lg:self-end">
+          <motion.p initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="hidden items-center gap-2 rounded-full bg-white py-1 pl-1 pr-3 text-[13px] font-semibold text-ink-2 shadow-xs ring-1 ring-line sm:inline-flex">
             <span className="rounded-full bg-butter-300 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-navy-900">Campus loans</span>
             See it. Chope it. Borrow it.
           </motion.p>
@@ -40,7 +41,7 @@ function Hero() {
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1], delay: 0.05 }}
-            className="mt-6 text-[54px] font-extrabold leading-[0.95] tracking-[-0.045em] sm:text-[76px] xl:text-[86px]"
+            className="text-[46px] font-extrabold leading-[0.95] tracking-[-0.045em] sm:mt-6 sm:text-[76px] xl:text-[86px]"
           >
             Need gear?
             <br />
@@ -51,41 +52,48 @@ function Hero() {
               </svg>
             </span>
           </motion.h1>
-          <motion.p initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55, delay: 0.12 }} className="mt-7 max-w-[460px] text-[18px] leading-relaxed text-ink-2">
+          <motion.p initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55, delay: 0.12 }} className="mt-4 max-w-[460px] text-[16px] leading-relaxed text-ink-2 sm:mt-7 sm:text-[18px]">
             From cameras to laptops, borrow the equipment you need for your next campus project.
           </motion.p>
-          <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55, delay: 0.18 }}>
-            <HeroSearch className="mt-8" />
-            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
-              <ButtonLink to="/browse" size="lg" rightIcon={ArrowRight}>
-                Browse Equipment
-              </ButtonLink>
-              <ButtonLink to="/#how-it-works" size="lg" variant="ghost">
-                How It Works
-              </ButtonLink>
-              <p className="num text-[13px] font-medium text-ink-3">
-                {models} models · {units} units · {db.locations.length} counters
-              </p>
-            </div>
-          </motion.div>
         </div>
-        <motion.div initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }} className="relative">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.97 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+          className="relative mx-auto w-full max-w-[300px] sm:max-w-[460px] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:max-w-none lg:self-center"
+        >
           <HeroScene />
+        </motion.div>
+        <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55, delay: 0.18 }} className="relative z-20 lg:col-start-1 lg:row-start-2 lg:self-start">
+          <HeroSearch className="lg:mt-8" />
+          <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
+            <ButtonLink to="/browse" size="lg" rightIcon={ArrowRight}>
+              Browse Equipment
+            </ButtonLink>
+            <ButtonLink to="/#how-it-works" size="lg" variant="ghost">
+              How It Works
+            </ButtonLink>
+            <p className="num text-[13px] font-medium text-ink-3">
+              {models} models · {units} units · {db.locations.length} counters
+            </p>
+          </div>
         </motion.div>
       </div>
     </section>
   );
 }
-
+// Artwork boxes sit below (narrow tiles) or beside (wide tiles) the text so they never cross it, even on hover.
+const NARROW_IMG = 'right-[-6%] bottom-0 h-[46%] w-[86%] object-right-bottom';
+const WIDE_IMG = 'right-[2%] inset-y-0 my-auto h-[84%] w-[46%] object-center';
 const BENTO = [
-  { id: 'cameras', span: 'md:col-span-2', img: 'w-[58%] right-[4%] bottom-[2%]' },
-  { id: 'audio', span: '', img: 'w-[78%] right-[-4%] bottom-[0%]' },
-  { id: 'xr', span: '', img: 'w-[82%] right-[-8%] bottom-[4%]' },
-  { id: 'iot', span: '', img: 'w-[82%] right-[-6%] bottom-[0%]' },
-  { id: 'events', span: '', img: 'w-[82%] right-[-8%] bottom-[0%]' },
-  { id: 'computing', span: 'md:col-span-2', img: 'w-[54%] right-[2%] bottom-[2%]' },
-  { id: 'creative', span: 'md:col-span-2', img: 'w-[40%] right-[8%] bottom-[0%]' },
-  { id: 'networking', span: 'md:col-span-2', img: 'w-[52%] right-[2%] bottom-[2%]' },
+  { id: 'cameras', span: 'md:col-span-2', img: WIDE_IMG },
+  { id: 'audio', span: '', img: NARROW_IMG },
+  { id: 'xr', span: '', img: NARROW_IMG },
+  { id: 'iot', span: '', img: NARROW_IMG },
+  { id: 'events', span: '', img: NARROW_IMG },
+  { id: 'computing', span: 'md:col-span-2', img: WIDE_IMG },
+  { id: 'creative', span: 'md:col-span-2', img: WIDE_IMG },
+  { id: 'networking', span: 'md:col-span-2', img: WIDE_IMG },
 ];
 
 function CategoryDiscovery() {
@@ -124,14 +132,14 @@ function CategoryDiscovery() {
                 className="group relative block h-[200px] overflow-hidden rounded-[26px] p-5 transition-shadow hover:shadow-md sm:h-[230px] sm:p-6"
                 style={{ background: `radial-gradient(90% 80% at 80% 30%, #ffffff 0%, rgba(255,255,255,0) 60%), ${c.tint}` }}
               >
-                <div className="relative z-10 max-w-[60%]">
+                <div className={cn('relative z-10', wide ? 'max-w-[50%]' : 'max-w-full')} data-tile-text>
                   <h3 className="text-[18px] font-bold leading-tight sm:text-[20px]">{c.name}</h3>
                   {wide && <p className="mt-1.5 hidden text-sm text-ink-2 sm:block">{c.blurb}</p>}
                   <p className="num mt-2 text-[13px] font-semibold text-ink-3">
                     {s.models} models · <span className="text-success">{s.free} free</span>
                   </p>
                 </div>
-                <img src={artUrl(c.art)} alt="" loading="lazy" className={cn('absolute object-contain transition-transform duration-500 ease-[cubic-bezier(.22,1,.36,1)] group-hover:-translate-y-2 group-hover:scale-[1.04]', b.img)} />
+                <img src={artUrl(c.art)} alt="" loading="lazy" data-tile-art className={cn('absolute object-contain transition-transform duration-500 ease-[cubic-bezier(.22,1,.36,1)] group-hover:-translate-y-1 group-hover:scale-[1.03]', b.img)} />
                 <span className="absolute bottom-5 left-5 grid size-9 place-items-center rounded-full bg-white text-ink opacity-0 shadow-sm transition-all duration-300 group-hover:opacity-100 sm:bottom-6 sm:left-6" aria-hidden>
                   <ArrowRight className="size-4" />
                 </span>
@@ -159,14 +167,15 @@ function PopularEquipment() {
   );
   return (
     <section aria-labelledby="pop-title" className="container-page mt-28">
-      <motion.div {...reveal} className="flex items-end justify-between gap-6">
-        <div>
-          <p className="eyebrow">Popular right now</p>
+      <motion.div {...reveal} className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+        <div className="min-w-0">
+          <p className="eyebrow">Available to borrow</p>
           <h2 id="pop-title" className="mt-3 text-[34px] font-extrabold leading-[1.08] sm:text-[42px]">
-            Most choped this month
+            Popular equipment
           </h2>
+          <p className="mt-2 text-[14px] text-ink-3">Ranked by typical demand in the demo sample data · only items with a unit free today.</p>
         </div>
-        <ButtonLink to="/browse?sort=popular" variant="secondary" rightIcon={ArrowRight} className="shrink-0">
+        <ButtonLink to="/browse?sort=popular" variant="secondary" rightIcon={ArrowRight} className="shrink-0" aria-label="View all equipment">
           View all
         </ButtonLink>
       </motion.div>

@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { House, Search, Heart, Inbox, Package, RotateCcwClock, Bell, UserRound, SlidersHorizontal, CircleQuestionMark, LogOut, Menu as MenuIcon, LayoutGrid } from 'lucide-react';
 import { motion } from 'motion/react';
 import { Logo } from '@/components/brand/Logo';
+import { DemoMenu } from '@/components/demo/DemoMenu';
 import { Mascot } from '@/components/brand/Mascot';
 import { Avatar } from '@/components/ui/Misc';
 import { Menu } from '@/components/ui/Menu';
@@ -137,6 +138,7 @@ export function StudentLayout() {
             </Link>
             <SearchBox size="sm" className="max-w-[460px] flex-1" placeholder="Search equipment" />
             <div className="ml-auto flex items-center gap-1.5">
+              <DemoMenu />
               <IconButton label={`Notifications${unread ? `, ${unread} unread` : ''}`} icon={Bell} badge={unread} onClick={() => navigate('/app/notifications')} />
               <Menu
                 trigger={

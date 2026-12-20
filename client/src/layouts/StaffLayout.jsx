@@ -6,6 +6,7 @@ import {
   Users, Bell, ScrollText, Settings, LogOut, Menu as MenuIcon, Search, ExternalLink, Command,
 } from 'lucide-react';
 import { Logo } from '@/components/brand/Logo';
+import { DemoMenu } from '@/components/demo/DemoMenu';
 import { Avatar } from '@/components/ui/Misc';
 import { Menu } from '@/components/ui/Menu';
 import { Drawer } from '@/components/ui/Overlay';
@@ -20,7 +21,6 @@ function useStaffNav() {
   const db = useDb();
   const s = useMemo(() => loanSummary(db), [db]);
   const maint = db.units.filter((u) => u.status === 'maintenance').length;
-  const ext = db.loans.filter((l) => l.extension?.status === 'pending' && l.status === 'on_loan').length;
   return [
     { label: 'Overview', items: [{ to: '/staff', label: 'Dashboard', icon: LayoutDashboard, end: true }, { to: '/staff/analytics', label: 'Analytics', icon: ChartColumn }] },
     {
@@ -34,7 +34,7 @@ function useStaffNav() {
     {
       label: 'Loan Management',
       items: [
-        { to: '/staff/approvals', label: 'Approval Queue', icon: Inbox, count: s.pending + ext || null, tone: 'brand' },
+        { to: '/staff/approvals', label: 'Approval Queue', icon: Inbox, count: s.queue || null, countLabel: `${s.pending} requests, ${s.extensions} extensions`, tone: 'brand' },
         { to: '/staff/loans', label: 'Active Loans', icon: Package },
         { to: '/staff/collections', label: 'Collections', icon: PackageCheck, count: s.toCollect || null },
         { to: '/staff/returns', label: 'Returns', icon: Undo2, count: s.dueToday || null },
@@ -67,7 +67,7 @@ function NavItem({ it, onNavigate }) {
           {isActive && <span className="absolute left-0 top-2 h-5 w-[3px] rounded-r bg-butter-300" aria-hidden />}
           <it.icon className="relative size-[17px] shrink-0" aria-hidden />
           <span className="relative flex-1 truncate">{it.label}</span>
-          {it.count != null && <span className={cn('num relative grid h-5 min-w-5 place-items-center rounded-md px-1.5 text-[11px] font-bold', it.tone === 'danger' ? 'bg-danger text-white' : it.tone === 'brand' ? 'bg-butter-300 text-navy-900' : 'bg-white/10 text-white/80')}>{it.count}</span>}
+          {it.count != null && <span title={it.countLabel} aria-label={it.countLabel ?? `${it.count}`} className={cn('num relative grid h-5 min-w-5 place-items-center rounded-md px-1.5 text-[11px] font-bold', it.tone === 'danger' ? 'bg-danger text-white' : it.tone === 'brand' ? 'bg-butter-300 text-navy-900' : 'bg-white/10 text-white/80')}>{it.count}</span>}
         </>
       )}
     </NavLink>
@@ -207,6 +207,7 @@ export function StaffLayout() {
             <IconButton label="Open navigation" icon={MenuIcon} className="lg:hidden" onClick={() => setDrawer(true)} />
             <StaffSearch />
             <div className="ml-auto flex items-center gap-1.5">
+              <DemoMenu />
               <IconButton label={`Notifications${unread ? `, ${unread} unread` : ''}`} icon={Bell} badge={unread} onClick={() => navigate('/staff/notifications')} />
               <Menu
                 trigger={

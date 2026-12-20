@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Loan lifecycle rules. Every function takes the current db snapshot and returns
  * a new snapshot (the input is never mutated). Invalid operations throw a
  * DomainError with a message that is safe to show to the user.
@@ -9,7 +9,7 @@
 import { addDays, diffDays, formatDate, formatRange, isWeekend, loanDays, now, todayISO } from '@/lib/dates';
 import { makeRef } from '@/lib/utils';
 import { DEFAULT_SETTINGS, DomainError, OPEN_STATUSES, TRANSITIONS } from './constants';
-import { effectiveStatus, freeUnits, isUnitFree, rangesOverlap, validateDates } from './availability';
+import { effectiveStatus, freeUnits, handoverBlocker, isUnitFree, rangesOverlap, validateDates } from './availability';
 import { addAudit, notify } from './events';
 
 const clone = (db) => structuredClone(db);
@@ -133,7 +133,7 @@ function announceRequest(db, actor, eq, loan, { quiet = false } = {}) {
   notify(db, {
     audience: 'staff',
     type: 'request',
-    title: `New request Â· ${eq.name}`,
+    title: `New request · ${eq.name}`,
     body: `${actor.name} wants it for ${formatRange(loan.start, loan.end)}.`,
     link: `/staff/approvals?loan=${loan.id}`,
     loanId: loan.id,
@@ -162,7 +162,7 @@ export function cancelRequest(db, actor, loanId, reason = '') {
   const eq = getEquipment(next, loan.equipmentId);
   addAudit(next, { actor, action: 'Request cancelled', equipmentId: eq.id, unitId: loan.unitId, loanId, from, to: 'cancelled', note: reason });
   if (from !== 'pending') {
-    notify(next, { audience: 'staff', type: 'cancelled', title: `Cancelled Â· ${eq.name}`, body: `${actor.name} cancelled ${loan.id}. Unit ${unitTag(next, loan.unitId)} is free again.`, loanId, equipmentId: eq.id, link: `/staff/loans/${loanId}` });
+    notify(next, { audience: 'staff', type: 'cancelled', title: `Cancelled · ${eq.name}`, body: `${actor.name} cancelled ${loan.id}. Unit ${unitTag(next, loan.unitId)} is free again.`, loanId, equipmentId: eq.id, link: `/staff/loans/${loanId}` });
   }
   processWaitlist(next, eq.id);
   return { db: next, loan };
@@ -191,8 +191,8 @@ export function approveRequest(db, actor, loanId, { unitId, remark = '' } = {}) 
   notify(next, {
     audience: loan.userId,
     type: 'approved',
-    title: `Approved Â· ${eq.name}`,
-    body: `Good news! Collect from ${next.locations.find((l) => l.id === loan.locationId)?.name ?? 'the counter'} on ${formatDate(loan.start)}.${remark ? ` Staff note: â€œ${remark.trim()}â€` : ''}`,
+    title: `Approved · ${eq.name}`,
+    body: `Good news! Collect from ${next.locations.find((l) => l.id === loan.locationId)?.name ?? 'the counter'} on ${formatDate(loan.start)}.${remark ? ` Staff note: “${remark.trim()}”` : ''}`,
     link: `/app/loans/${loanId}`,
     loanId,
     equipmentId: eq.id,
@@ -210,11 +210,11 @@ export function rejectRequest(db, actor, loanId, reason) {
   loan.rejectionReason = reason.trim();
   pushHistory(loan, 'rejected', actor, reason.trim());
   addAudit(next, { actor, action: 'Request rejected', equipmentId: eq.id, loanId, from: 'pending', to: 'rejected', note: reason.trim() });
-  notify(next, { audience: loan.userId, type: 'rejected', title: `Not approved Â· ${eq.name}`, body: reason.trim(), link: `/app/requests/${loanId}`, loanId, equipmentId: eq.id });
+  notify(next, { audience: loan.userId, type: 'rejected', title: `Not approved · ${eq.name}`, body: reason.trim(), link: `/app/requests/${loanId}`, loanId, equipmentId: eq.id });
   return { db: next, loan };
 }
 
-export function markReady(db, actor, loanId) {
+export function markReady(db, actor, loanId, { silent = false } = {}) {
   assertStaff(actor);
   const next = clone(db);
   const loan = getLoan(next, loanId);
@@ -222,13 +222,29 @@ export function markReady(db, actor, loanId) {
   const eq = getEquipment(next, loan.equipmentId);
   pushHistory(loan, 'ready', actor, 'Packed and checked at the counter');
   addAudit(next, { actor, action: 'Marked ready for collection', equipmentId: eq.id, unitId: loan.unitId, loanId, from: 'approved', to: 'ready' });
-  notify(next, { audience: loan.userId, type: 'ready', title: `Ready to collect Â· ${eq.name}`, body: `Show your collection pass at the counter from ${formatDate(loan.start)}.`, link: `/app/loans/${loanId}`, loanId, equipmentId: eq.id });
+  if (!silent) notify(next, { audience: loan.userId, type: 'ready', title: `Ready to collect · ${eq.name}`, body: `Show your collection pass at the counter from ${formatDate(loan.start)}.`, link: `/app/loans/${loanId}`, loanId, equipmentId: eq.id });
   return { db: next, loan };
 }
 
 /**
- * Staff hand the item over. Early collection (before the start date) is allowed
- * only if the same unit is free for the extra days.
+ * Counter shortcut: an approved loan is packed and handed over in one step.
+ * Both changes are applied to one snapshot, so if the handover is refused
+ * nothing is committed and no "ready" notification goes out.
+ */
+export function handOver(db, actor, loanId, data = {}) {
+  const loan = getLoan(db, loanId);
+  const staged = loan.status === 'approved' ? markReady(db, actor, loanId, { silent: true }).db : db;
+  return confirmCollection(staged, actor, loanId, data);
+}
+
+/**
+ * Staff hand the item over. The allocated unit is re-checked at this moment
+ * (see handoverBlocker), which also covers early and late collection: the
+ * possession period always runs from today to the return date. The loan's
+ * start becomes the actual collection date; the booked date is kept.
+ *
+ * Production: this check must run server-side inside the same DynamoDB
+ * transaction that flips the loan to on_loan.
  */
 export function confirmCollection(db, actor, loanId, { condition = 'good', notes = '' } = {}) {
   assertStaff(actor);
@@ -238,15 +254,16 @@ export function confirmCollection(db, actor, loanId, { condition = 'good', notes
   const today = todayISO();
   const eq = getEquipment(next, loan.equipmentId);
   if (today > loan.end) throw new DomainError('EXPIRED', 'This loan period has already ended. Cancel it instead of collecting.');
-  if (today < loan.start) {
-    const free = isUnitFree(next, loan.unitId, today, addDays(loan.start, -1), { excludeLoanId: loanId });
-    if (!free) throw new DomainError('TOO_EARLY', `Collection opens on ${formatDate(loan.start)} â€” the unit is booked before then.`);
+  const blocker = handoverBlocker(next, loan, today);
+  if (blocker) throw new DomainError(blocker.code, blocker.message, blocker.details ?? null);
+  if (loan.start !== today) {
+    loan.bookedStart = loan.start;
     loan.start = today;
   }
   const unit = next.units.find((u) => u.id === loan.unitId);
   loan.collection = { at: now().toISOString(), by: actor.name, condition, notes: notes.trim() };
   if (unit) unit.condition = condition;
-  pushHistory(loan, 'on_loan', actor, `Collected Â· condition ${condition}`);
+  pushHistory(loan, 'on_loan', actor, `Collected · condition ${condition}`);
   addAudit(next, { actor, action: 'Collection confirmed', equipmentId: eq.id, unitId: loan.unitId, loanId, from: 'ready', to: 'on_loan', note: notes.trim() || `Pre-loan condition: ${condition}` });
   notify(next, { audience: loan.userId, type: 'collected', title: `Enjoy your ${eq.name}`, body: `Please return it by ${formatDate(loan.end)} to ${next.locations.find((l) => l.id === loan.locationId)?.name}.`, link: `/app/loans/${loanId}`, loanId, equipmentId: eq.id });
   return { db: next, loan };
@@ -270,21 +287,21 @@ export function confirmReturn(db, actor, loanId, { condition = 'good', notes = '
       unit.maintenance = { since: today, reason: damage.trim() || notes.trim() || 'Post-return inspection', loanId };
     }
     unit.inspections = [
-      { at: now().toISOString(), by: actor.name, stage: 'post-return', loanId, condition, notes: [notes.trim(), damage.trim()].filter(Boolean).join(' Â· ') },
+      { at: now().toISOString(), by: actor.name, stage: 'post-return', loanId, condition, notes: [notes.trim(), damage.trim()].filter(Boolean).join(' · ') },
       ...(unit.inspections ?? []),
     ];
   }
   addAudit(next, {
     actor,
-    action: damage ? 'Return confirmed Â· damage recorded' : 'Return confirmed',
+    action: damage ? 'Return confirmed · damage recorded' : 'Return confirmed',
     equipmentId: eq.id,
     unitId: loan.unitId,
     loanId,
     from: effectiveStatus({ ...loan, status: 'on_loan' }, today),
     to: 'returned',
-    note: [notes.trim(), damage.trim()].filter(Boolean).join(' Â· ') || `Post-return condition: ${condition}`,
+    note: [notes.trim(), damage.trim()].filter(Boolean).join(' · ') || `Post-return condition: ${condition}`,
   });
-  notify(next, { audience: loan.userId, type: 'returned', title: `Returned Â· ${eq.name}`, body: lateDays ? `Thanks for returning it. It was ${lateDays} day${lateDays > 1 ? 's' : ''} late, which has been noted on your record.` : 'Thanks for returning it on time. Shiok!', link: `/app/history`, loanId, equipmentId: eq.id });
+  notify(next, { audience: loan.userId, type: 'returned', title: `Returned · ${eq.name}`, body: lateDays ? `Thanks for returning it. It was ${lateDays} day${lateDays > 1 ? 's' : ''} late, which has been noted on your record.` : 'Thanks for returning it on time. Shiok!', link: `/app/history`, loanId, equipmentId: eq.id });
   processWaitlist(next, eq.id);
   return { db: next, loan };
 }
@@ -306,7 +323,7 @@ export function requestExtension(db, actor, loanId, { newEnd, reason }) {
   loan.extension = { requestedEnd: newEnd, reason: reason.trim(), status: 'pending', requestedAt: now().toISOString(), previousEnd: loan.end };
   loan.updatedAt = now().toISOString();
   addAudit(next, { actor, action: 'Extension requested', equipmentId: eq.id, unitId: loan.unitId, loanId, from: loan.end, to: newEnd, note: reason.trim() });
-  notify(next, { audience: 'staff', type: 'extension', title: `Extension request Â· ${eq.name}`, body: `${actor.name} asks to keep it until ${formatDate(newEnd)}.`, link: `/staff/loans/${loanId}`, loanId, equipmentId: eq.id });
+  notify(next, { audience: 'staff', type: 'extension', title: `Extension request · ${eq.name}`, body: `${actor.name} asks to keep it until ${formatDate(newEnd)}.`, link: `/staff/loans/${loanId}`, loanId, equipmentId: eq.id });
   return { db: next, loan };
 }
 
@@ -325,12 +342,12 @@ export function decideExtension(db, actor, loanId, { approve, remark = '' }) {
     loan.extension = { ...loan.extension, status: 'approved', decidedAt: now().toISOString(), decidedBy: actor.name, remark };
     loan.history.push({ status: 'on_loan', at: now().toISOString(), by: actor.name, note: `Extended to ${formatDate(newEnd)}` });
     addAudit(next, { actor, action: 'Extension approved', equipmentId: eq.id, unitId: loan.unitId, loanId, from: prev, to: newEnd, note: remark });
-    notify(next, { audience: loan.userId, type: 'extension', title: `Extension approved Â· ${eq.name}`, body: `Your new return date is ${formatDate(newEnd)}.`, link: `/app/loans/${loanId}`, loanId, equipmentId: eq.id });
+    notify(next, { audience: loan.userId, type: 'extension', title: `Extension approved · ${eq.name}`, body: `Your new return date is ${formatDate(newEnd)}.`, link: `/app/loans/${loanId}`, loanId, equipmentId: eq.id });
   } else {
     if (!remark || remark.trim().length < 5) throw new DomainError('REASON', 'Give the student a short reason.');
     loan.extension = { ...loan.extension, status: 'rejected', decidedAt: now().toISOString(), decidedBy: actor.name, remark };
     addAudit(next, { actor, action: 'Extension rejected', equipmentId: eq.id, unitId: loan.unitId, loanId, from: loan.end, to: loan.end, note: remark });
-    notify(next, { audience: loan.userId, type: 'extension', title: `Extension not approved Â· ${eq.name}`, body: `${remark.trim()} Please return it by ${formatDate(loan.end)}.`, link: `/app/loans/${loanId}`, loanId, equipmentId: eq.id });
+    notify(next, { audience: loan.userId, type: 'extension', title: `Extension not approved · ${eq.name}`, body: `${remark.trim()} Please return it by ${formatDate(loan.end)}.`, link: `/app/loans/${loanId}`, loanId, equipmentId: eq.id });
   }
   return { db: next, loan };
 }
@@ -382,7 +399,7 @@ export function processWaitlist(db, equipmentId) {
 }
 
 export function unitTag(db, unitId) {
-  return db.units.find((u) => u.id === unitId)?.assetTag ?? 'â€”';
+  return db.units.find((u) => u.id === unitId)?.assetTag ?? '—';
 }
 
 export function loanLength(loan) {

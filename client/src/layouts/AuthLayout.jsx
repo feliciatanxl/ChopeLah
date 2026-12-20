@@ -1,6 +1,7 @@
 import { Link, Outlet, useLocation } from 'react-router';
 import { ArrowLeft } from 'lucide-react';
 import { Logo } from '@/components/brand/Logo';
+import { DemoMenu } from '@/components/demo/DemoMenu';
 import { Mascot } from '@/components/brand/Mascot';
 import { artUrl } from '@/components/equipment/EquipmentImage';
 
@@ -20,9 +21,12 @@ export function AuthLayout() {
           <Link to="/" aria-label="ChopeLah home">
             <Logo />
           </Link>
-          <Link to="/" className="flex items-center gap-1.5 text-sm font-semibold text-ink-3 hover:text-ink">
-            <ArrowLeft className="size-4" aria-hidden /> Home
-          </Link>
+          <div className="flex items-center gap-3">
+            <DemoMenu />
+            <Link to="/" className="flex items-center gap-1.5 text-sm font-semibold text-ink-3 hover:text-ink">
+              <ArrowLeft className="size-4" aria-hidden /> Home
+            </Link>
+          </div>
         </div>
         <main id="main" className="mx-auto flex w-full max-w-[420px] flex-1 flex-col justify-center py-10">
           <Outlet />

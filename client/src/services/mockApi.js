@@ -37,6 +37,8 @@ export const mockApi = {
   rejectLoan: (loanId, reason) => run((db, actor) => loans.rejectRequest(db, actor, loanId, reason)),
   markReady: (loanId) => run((db, actor) => loans.markReady(db, actor, loanId)),
   confirmCollection: (loanId, data) => run((db, actor) => loans.confirmCollection(db, actor, loanId, data)),
+  /** Approved or ready → on loan in one atomic store update. */
+  handOver: (loanId, data) => run((db, actor) => loans.handOver(db, actor, loanId, data)),
   confirmReturn: (loanId, data) => run((db, actor) => loans.confirmReturn(db, actor, loanId, data)),
   requestExtension: (loanId, data) => run((db, actor) => loans.requestExtension(db, actor, loanId, data)),
   decideExtension: (loanId, data) => run((db, actor) => loans.decideExtension(db, actor, loanId, data)),

@@ -127,6 +127,7 @@ export function BorrowPanel({ equipment, value, onChange, variant = 'panel', sho
         {unavailable && (
           <div className="rounded-2xl bg-danger-soft/60 p-4 ring-1 ring-danger/15">
             <p className="text-sm font-bold text-danger">Fully choped for these dates</p>
+            {!next && <p className="mt-1 text-[13px] text-ink-2">No single unit is free for {length} days in a row within the booking period. Try a shorter loan or a similar item.</p>}
             {next && (
               <button type="button" onClick={() => onChange(next)} className="mt-3 flex w-full items-center justify-between gap-3 rounded-xl bg-white px-3.5 py-3 text-left ring-1 ring-line transition-shadow hover:shadow-sm">
                 <span>

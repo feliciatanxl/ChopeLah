@@ -33,6 +33,7 @@ export const httpApi = {
   rejectLoan: (id, reason) => request('POST', `/loans/${id}/reject`, { reason }),
   markReady: (id) => request('POST', `/loans/${id}/ready`),
   confirmCollection: (id, data) => request('POST', `/loans/${id}/collect`, data),
+  handOver: (id, data) => request('POST', `/loans/${id}/collect`, data),
   confirmReturn: (id, data) => request('POST', `/loans/${id}/return`, data),
   requestExtension: (id, data) => request('POST', `/loans/${id}/extension`, data),
   decideExtension: (id, data) => request('POST', `/loans/${id}/extension/decision`, data),

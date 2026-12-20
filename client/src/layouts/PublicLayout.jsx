@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { Menu as MenuIcon, LayoutDashboard, LogOut, Heart, Package, Bell, ArrowRight, Mail, MapPin } from 'lucide-react';
 import { Logo } from '@/components/brand/Logo';
+import { DemoMenu } from '@/components/demo/DemoMenu';
 import { Mascot } from '@/components/brand/Mascot';
 import { ButtonLink, IconButton } from '@/components/ui/Button';
 import { Drawer } from '@/components/ui/Overlay';
@@ -59,6 +60,7 @@ export function SiteHeader() {
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-2">
+          <DemoMenu />
           {user ? (
             <>
               <ButtonLink to={portal} variant="secondary" size="md" className="max-sm:hidden" leftIcon={LayoutDashboard}>
@@ -96,7 +98,7 @@ export function SiteHeader() {
               <ButtonLink to="/sign-in" variant="ghost" className="max-sm:hidden">
                 Sign In
               </ButtonLink>
-              <ButtonLink to="/account-setup" variant="dark" className="max-sm:h-9 max-sm:px-3 max-sm:text-[13px]">
+              <ButtonLink to="/account-setup" variant="dark" className="max-sm:h-9 max-sm:px-3 max-sm:text-[13px] max-[359px]:hidden">
                 Get Started
               </ButtonLink>
             </>

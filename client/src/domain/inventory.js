@@ -7,6 +7,7 @@ import { uid } from '@/lib/utils';
 import { DomainError, HOLDING_STATUSES } from './constants';
 import { addAudit, notify } from './events';
 import { processWaitlist } from './loans';
+import { isUnitFree } from './availability';
 
 const clone = (db) => structuredClone(db);
 const assertStaff = (actor) => {
@@ -209,8 +210,9 @@ export function reallocateUnit(db, actor, loanId, unitId) {
   if (!loan || !['approved', 'ready'].includes(loan.status)) throw new DomainError('INVALID_TRANSITION', 'Only approved loans that have not been collected can be reallocated.');
   const unit = next.units.find((u) => u.id === unitId && u.equipmentId === loan.equipmentId);
   if (!unit) throw new DomainError('BAD_UNIT', 'That unit does not belong to this equipment.');
-  const others = next.loans.filter((l) => l.id !== loanId && l.unitId === unitId && HOLDING_STATUSES.includes(l.status));
-  if (unit.status !== 'available' || others.some((l) => l.start <= loan.end && loan.start <= l.end)) {
+  // isUnitFree treats an overdue loan as still holding its unit until it is returned.
+  const from = loan.start < todayISO() ? todayISO() : loan.start;
+  if (!isUnitFree(next, unitId, from, loan.end, { excludeLoanId: loanId })) {
     throw new DomainError('CONFLICT', `${unit.assetTag} is not free for these dates.`);
   }
   const prev = next.units.find((u) => u.id === loan.unitId)?.assetTag;

@@ -58,7 +58,7 @@ export function suggest(db, q, limit = 6) {
 }
 
 export const SORTS = [
-  { id: 'popular', label: 'Most borrowed' },
+  { id: 'popular', label: 'Popular' },
   { id: 'available', label: 'Most available' },
   { id: 'az', label: 'Name A–Z' },
   { id: 'duration', label: 'Longest loan period' },

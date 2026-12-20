@@ -5,7 +5,7 @@ import { useDb, useLookup } from '@/hooks/useData';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { api } from '@/services';
 import { toast } from '@/store/toast';
-import { effectiveStatus } from '@/domain/availability';
+import { effectiveStatus, handoverBlocker } from '@/domain/availability';
 import { diffDays, formatRange, formatShortDate, todayISO, dueLabel } from '@/lib/dates';
 import { cn, downloadFile, toCSV } from '@/lib/utils';
 import { StaffHeader, Panel, Th, sortRows, TablePager, PersonCell, EquipmentCell, tableCls, rowCls, tdCls } from '@/features/staff/StaffUI';
@@ -188,6 +188,7 @@ export default function LoansBoardPage() {
                       <td className={tdCls}>
                         <StatusBadge status={st} short />
                         {l.extension?.status === 'pending' && <p className="mt-1 text-[11.5px] font-semibold text-warning">Extension pending</p>}
+                        {['approved', 'ready'].includes(l.status) && handoverBlocker(db, l, today) && <p className="mt-1 text-[11.5px] font-semibold text-danger">Unit not available</p>}
                       </td>
                       <td className={cn(tdCls, 'text-right')}>
                         <div className="flex justify-end gap-1.5">

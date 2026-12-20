@@ -62,9 +62,10 @@ export const DEFAULT_SETTINGS = {
 };
 
 export class DomainError extends Error {
-  constructor(code, message) {
+  constructor(code, message, details = null) {
     super(message);
     this.name = 'DomainError';
     this.code = code;
+    this.details = details;
   }
 }

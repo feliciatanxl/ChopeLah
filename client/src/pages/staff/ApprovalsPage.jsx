@@ -135,7 +135,7 @@ function RequestDetail({ loan, onDone }) {
   const [busy, setBusy] = useState(false);
   const [reject, setReject] = useState(false);
   const days = loanDays(loan.start, loan.end);
-  const next = free.length === 0 ? nextAvailableRange(db, loan.equipmentId, days, loan.start, db.settings) : null;
+  const next = free.length === 0 ? nextAvailableRange(db, loan.equipmentId, days, loan.start, db.settings, undefined, { excludeLoanId: loan.id }) : null;
   const siblings = loan.groupId ? db.loans.filter((l) => l.groupId === loan.groupId && l.id !== loan.id) : [];
 
   useEffect(() => {
@@ -203,7 +203,7 @@ function RequestDetail({ loan, onDone }) {
         {free.length === 0 && (
           <div className="rounded-xl bg-warning-soft px-4 py-3 text-[13px] text-warning">
             <p className="font-semibold">Every unit is allocated or in maintenance for these dates.</p>
-            {next && <p className="mt-0.5 text-ink-2">Next free window for {days} days: <strong>{formatRange(next.start, next.end)}</strong>. Suggest it in your rejection.</p>}
+            {next ? <p className="mt-0.5 text-ink-2">Next free window for {days} days: <strong>{formatRange(next.start, next.end)}</strong>. Suggest it in your rejection.</p> : <p className="mt-0.5 text-ink-2">No unit is free for {days} days in a row within the booking period.</p>}
           </div>
         )}
         <div>

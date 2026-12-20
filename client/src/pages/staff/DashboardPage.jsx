@@ -41,14 +41,14 @@ export default function DashboardPage() {
     <div>
       <StaffHeader
         title={`${greeting()}, ${user.firstName}`}
-        description={`${formatDayDate(today)} · North Campus · ${pluralise(ls.pending, 'request')} waiting, ${pluralise(sched.collections.filter((l) => l.start <= today).length, 'collection')} and ${pluralise(ls.dueToday, 'return')} due today.`}
+        description={`${formatDayDate(today)} · North Campus · ${pluralise(ls.pending, 'request')} and ${pluralise(ls.extensions, 'extension')} waiting, ${pluralise(sched.collections.filter((l) => l.start <= today).length, 'collection')} and ${pluralise(ls.dueToday, 'return')} due today.`}
         actions={
           <>
             <ButtonLink to="/staff/inventory/new" variant="secondary">
               Add equipment
             </ButtonLink>
-            <ButtonLink to="/staff/approvals" rightIcon={ArrowRight}>
-              Review {ls.pending} requests
+            <ButtonLink to={ls.pending || !ls.extensions ? '/staff/approvals' : '/staff/approvals?tab=extensions'} rightIcon={ArrowRight}>
+              {ls.queue ? `Open approval queue (${ls.queue})` : 'Approval queue'}
             </ButtonLink>
           </>
         }
@@ -58,7 +58,26 @@ export default function DashboardPage() {
         <Kpi label="Total units" value={inv.total} hint={`${inv.models} models`} icon={Boxes} to="/staff/inventory" />
         <Kpi label="Available now" value={inv.available} hint={`${Math.round((inv.available / inv.total) * 100)}% of fleet`} icon={CircleCheck} tone="success" to="/staff/inventory?status=available" />
         <Kpi label="Active loans" value={ls.active} hint={`${inv.reserved} reserved today`} icon={Package} to="/staff/loans" />
-        <Kpi label="Pending approvals" value={ls.pending} hint="Approval queue" icon={Inbox} tone="brand" to="/staff/approvals" />
+        <div className="rounded-2xl bg-white p-4 ring-1 ring-line">
+          <div className="flex items-center justify-between gap-2">
+            <Link to="/staff/approvals" className="text-[12.5px] font-semibold text-ink-3 hover:text-ink">
+              Approval queue
+            </Link>
+            <Inbox className="size-4 text-cobalt-600" aria-hidden />
+          </div>
+          <p className="num mt-2 font-display text-[28px] font-extrabold leading-none text-cobalt-600" aria-label={`${ls.queue} items in the approval queue`}>
+            {ls.queue}
+          </p>
+          <p className="mt-1.5 flex flex-wrap gap-x-2 text-[12px] text-ink-3">
+            <Link to="/staff/approvals" className="hover:text-cobalt-700 hover:underline">
+              {pluralise(ls.pending, 'request')}
+            </Link>
+            <span aria-hidden>·</span>
+            <Link to="/staff/approvals?tab=extensions" className="hover:text-cobalt-700 hover:underline">
+              {pluralise(ls.extensions, 'extension')}
+            </Link>
+          </p>
+        </div>
         <Kpi label="Overdue" value={ls.overdue} hint={ls.overdue ? 'Needs follow-up' : 'All on time'} icon={TriangleExclamationPoint} tone={ls.overdue ? 'danger' : 'default'} to="/staff/overdue" />
         <Kpi label="In maintenance" value={inv.maintenance} hint="Unavailable to lend" icon={Wrench} tone={inv.maintenance ? 'warning' : 'default'} to="/staff/maintenance" />
       </div>

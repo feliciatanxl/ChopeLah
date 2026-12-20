@@ -51,3 +51,56 @@ overflowed at 390px; inventory header casing; card meta row overflowed on small 
 Not verified: screen-reader testing with NVDA/VoiceOver, real devices, every breakpoint listed in
 the brief (1440 and 390 were captured; others were checked only through responsive classes),
 Lighthouse scores, and anything involving AWS.
+
+## Session 2 — focused fixes after external review (same branch)
+
+**Input:** reviewer's report (double lending, shortened alternative dates, clipped homepage
+suggestions, layout notes). Each issue was confirmed against the checkout before editing.
+
+### Confirmed before fixing
+
+New tests in `src/tests/regressions.test.js` were written first; 10 of 20 failed on the original code,
+including: a second borrower could be handed a unit still out with an overdue borrower; reallocation
+ignored the overdue holder; `nextAvailableRange(…, 3, Fri 12 Jun)` returned 12–12 Jun; the approval
+counts had no request/extension split. Broken characters (`Â·` etc.) were found only in
+`src/domain/loans.js` (an earlier AI edit re-encoded the file) and repaired.
+
+### Changes
+
+- **Handover recheck** (`domain/availability.js` `handoverBlocker`, `domain/loans.js` `confirmCollection`,
+  new `handOver`): every collection re-checks the allocated unit (missing, wrong model, archived,
+  maintenance, still on loan to someone else even if overdue, or booked by another loan from today to
+  the return date). Early and late collections set `start` to today and keep `bookedStart`. The
+  approved → ready → on loan shortcut is one pure step committed in one store update; no "ready"
+  notification is sent for it. `inventory.reallocateUnit` now uses the same availability check.
+- **Staff UI:** the handover dialog shows the blocking unit/loan and links to reallocation; the loan page
+  shows "Handover blocked"; the collections board flags "Unit not available".
+- **Alternative dates:** `nextAvailableRange` keeps the full length, skips invalid windows, respects the
+  item's limit and needs one unit free throughout; callers explain when no window exists.
+- **Homepage search:** the hero section clips only horizontally, the search sits above later sections,
+  the list is height-bounded and scrollable, and both search boxes share `hooks/useComboboxNavigation.js`
+  (Arrow keys, Enter, Escape, `aria-activedescendant`). Dates are carried into the result.
+- **Layout:** mobile hero recomposed (mascot and search in the first viewport at 430×932 and 390×844);
+  category artwork boxes no longer cross tile text; equipment detail puts name, availability (for chosen
+  dates or today), loan limit and counter above the gallery; single-image items no longer show a
+  duplicate cropped thumbnail; dashboard shows "Approval queue 10 — 9 requests · 1 extension" matching
+  the sidebar; "Most choped this month" → "Popular equipment" with a sample-data note; the Demo control
+  moved from a floating button into each header (`components/demo/DemoMenu.jsx`).
+- **Docs:** `docs/architecture.md` now states that Part 2 needs an atomic server-side check at
+  handover as well as at approval.
+
+### Verification actually performed
+
+| Check | Result |
+| --- | --- |
+| `npm run lint` | 0 problems |
+| `npm test` | 3 files, 49 tests passed (29 existing + 20 new) |
+| `npm run build` | Succeeded |
+| `scripts/e2e-flow.mjs` against `vite preview` (port 4173) | 12/12 steps passed, no console errors |
+| `scripts/ui-regressions.mjs` against the same preview | 49 checks passed, no console errors (search pointer + keyboard at 1440/1280, dates carried, double-lending blocked in the UI, queue counts, mobile hero at 430/390, category text vs artwork at rest and on hover at 1440/1280/430/390, equipment summary above the fold, mobile date sheet, visible focus, Demo menu in header, 320px overflow on 7 routes) |
+
+Screenshots were inspected for the open suggestion list, home at 430, equipment detail at 1440,
+staff dashboard, the blocked handover dialog, categories at 430 and the mobile date sheet.
+
+Not verified: concurrent handovers by two staff members (impossible with per-browser storage),
+screen readers, real devices, Lighthouse.

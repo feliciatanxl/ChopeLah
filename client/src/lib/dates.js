@@ -124,7 +124,10 @@ export function formatRange(start, end) {
   if (!end || start === end) return formatDate(start);
   const [ys] = start.split('-');
   const [ye] = end.split('-');
-  return ys === ye ? `${formatShortDate(start)} – ${formatDate(end)}` : `${formatDate(start)} – ${formatDate(end)}`;
+  if (ys !== ye) return `${formatDate(start)} – ${formatDate(end)}`;
+  // Same month: "22–24 Dec 2026"; same year: "28 Dec – 02 Jan" style keeps both months.
+  if (start.slice(5, 7) === end.slice(5, 7)) return `${start.slice(8)}–${formatDate(end)}`;
+  return `${formatShortDate(start)} – ${formatDate(end)}`;
 }
 export function formatTime(ts) {
   return timeFormatter.format(new Date(ts)).replace(/\s?(am|pm)/i, (m) => ` ${m.trim().toLowerCase()}`);

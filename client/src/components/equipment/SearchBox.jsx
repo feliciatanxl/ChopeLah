@@ -1,4 +1,5 @@
 import { useId, useMemo, useRef, useState } from 'react';
+import { useComboboxNavigation } from '@/hooks/useComboboxNavigation';
 import { useNavigate } from 'react-router';
 import { Search, CornerDownLeft, Clock3 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -17,8 +18,6 @@ export function SearchBox({ placeholder = 'Search cameras, laptops, mics…', cl
   const db = useDb();
   const navigate = useNavigate();
   const [q, setQ] = useState(defaultValue);
-  const [open, setOpen] = useState(false);
-  const [active, setActive] = useState(-1);
   const inputRef = useRef(null);
   const id = useId();
   const results = useMemo(() => suggest(db, q, 6), [db, q]);
@@ -28,7 +27,6 @@ export function SearchBox({ placeholder = 'Search cameras, laptops, mics…', cl
     : POPULAR.map((p) => ({ kind: 'term', p }));
 
   const go = (opt) => {
-    setOpen(false);
     if (!opt) {
       if (onSubmit) onSubmit(q.trim());
       else navigate(`/browse?${new URLSearchParams({ ...(q.trim() ? { q: q.trim() } : {}) }).toString()}${extraParams}`);
@@ -43,22 +41,7 @@ export function SearchBox({ placeholder = 'Search cameras, laptops, mics…', cl
     }
   };
 
-  const onKeyDown = (e) => {
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      setOpen(true);
-      setActive((a) => Math.min(options.length - 1, a + 1));
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      setActive((a) => Math.max(-1, a - 1));
-    } else if (e.key === 'Enter') {
-      e.preventDefault();
-      go(active >= 0 ? options[active] : null);
-    } else if (e.key === 'Escape') {
-      setOpen(false);
-      setActive(-1);
-    }
-  };
+  const { open, active, setActive, onKeyDown, show, hide, onInput } = useComboboxNavigation({ count: options.length, onPick: (i) => go(options[i]), onSubmit: () => go(null) });
 
   const h = size === 'lg' ? 'h-14 text-base' : size === 'sm' ? 'h-10 text-sm' : 'h-11 text-[15px]';
 
@@ -72,7 +55,7 @@ export function SearchBox({ placeholder = 'Search cameras, laptops, mics…', cl
         aria-expanded={open}
         aria-controls={`${id}-list`}
         aria-autocomplete="list"
-        aria-activedescendant={active >= 0 ? `${id}-opt-${active}` : undefined}
+        aria-activedescendant={open && active >= 0 ? `${id}-opt-${active}` : undefined}
         aria-label="Search equipment"
         autoComplete="off"
         autoFocus={autoFocus}
@@ -80,16 +63,15 @@ export function SearchBox({ placeholder = 'Search cameras, laptops, mics…', cl
         placeholder={placeholder}
         onChange={(e) => {
           setQ(e.target.value);
-          setOpen(true);
-          setActive(-1);
+          onInput();
         }}
-        onFocus={() => setOpen(true)}
-        onBlur={() => setTimeout(() => setOpen(false), 120)}
+        onFocus={show}
+        onBlur={() => setTimeout(hide, 120)}
         onKeyDown={onKeyDown}
         className={cn('w-full rounded-2xl bg-white pl-11 pr-4 text-ink ring-1 ring-inset ring-line-strong placeholder:text-ink-4 transition-shadow hover:ring-ink-4 focus:outline-none focus:ring-2 focus:ring-cobalt-500 [&::-webkit-search-cancel-button]:hidden', h, size === 'lg' && 'pl-12', inputClassName)}
       />
       {open && options.length > 0 && (
-        <ul id={`${id}-list`} role="listbox" aria-label={q.trim() ? 'Suggestions' : 'Popular searches'} className="absolute inset-x-0 top-full z-50 mt-2 max-h-[380px] overflow-y-auto rounded-2xl bg-white p-1.5 shadow-lg ring-1 ring-line">
+        <ul id={`${id}-list`} role="listbox" aria-label={q.trim() ? 'Suggestions' : 'Popular searches'} className="absolute inset-x-0 top-full z-50 mt-2 max-h-[min(380px,calc(100dvh-140px))] overflow-y-auto overscroll-contain rounded-2xl bg-white p-1.5 shadow-lg ring-1 ring-line">
           {!q.trim() && <li className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wider text-ink-4" role="presentation">Popular searches</li>}
           {options.map((o, i) => (
             <li
@@ -98,9 +80,12 @@ export function SearchBox({ placeholder = 'Search cameras, laptops, mics…', cl
               role="option"
               aria-selected={i === active}
               onMouseDown={(e) => e.preventDefault()}
-              onClick={() => go(o)}
+              onClick={() => {
+                hide();
+                go(o);
+              }}
               onMouseEnter={() => setActive(i)}
-              className={cn('flex cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2 text-sm', i === active ? 'bg-mist' : '')}
+              className={cn('flex cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2 text-sm', i === active ? 'bg-cobalt-50 ring-2 ring-inset ring-cobalt-500' : 'hover:bg-mist')}
             >
               {o.kind === 'eq' && (
                 <>

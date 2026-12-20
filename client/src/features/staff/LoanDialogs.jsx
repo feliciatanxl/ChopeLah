@@ -1,4 +1,7 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
+import { useDb } from '@/hooks/useData';
+import { handoverBlocker } from '@/domain/availability';
 import { api } from '@/services';
 import { toast } from '@/store/toast';
 import { useLookup } from '@/hooks/useData';
@@ -72,8 +75,12 @@ export function RejectDialog({ loan, open, onClose, onDone }) {
   );
 }
 
+const REALLOCATABLE = ['UNIT_OUT', 'CONFLICT', 'UNIT_UNAVAILABLE', 'BAD_UNIT'];
+
 export function CollectDialog({ loan, open, onClose }) {
   const { eq, unit } = useLookup();
+  const db = useDb();
+  const blocker = loan ? handoverBlocker(db, loan) : null;
   const [condition, setCondition] = useState(unit(loan?.unitId)?.condition ?? 'good');
   const [notes, setNotes] = useState('');
   const [checked, setChecked] = useState(false);
@@ -83,22 +90,35 @@ export function CollectDialog({ loan, open, onClose }) {
   const e = eq(loan.equipmentId);
   const early = todayISO() < loan.start;
   const submit = async () => {
+    if (busy) return;
     setBusy(true);
     setError('');
     try {
-      if (loan.status === 'approved') await api.markReady(loan.id);
-      await api.confirmCollection(loan.id, { condition, notes });
+      // One call: approved → ready → on loan is validated and committed together.
+      await api.handOver(loan.id, { condition, notes });
       toast.success(`${unit(loan.unitId)?.assetTag} handed over`, { description: `${e.name} is now on loan until ${formatDayDate(loan.end)}.` });
       onClose();
     } catch (err) {
-      setError(err.message);
+      setError({ message: err.message, code: err.code });
     } finally {
       setBusy(false);
     }
   };
+  const problem = error || (blocker ? { message: blocker.message, code: blocker.code } : null);
   return (
-    <Modal open={open} onClose={onClose} title="Confirm collection" description={`${e.name} · ${unit(loan.unitId)?.assetTag} · ${loan.id}`} footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button onClick={submit} loading={busy} disabled={!checked}>Confirm handover</Button></>}>
-      {early && <p className="mb-4 rounded-xl bg-warning-soft px-3.5 py-2.5 text-[13px] font-medium text-warning">Early collection — the loan will start today instead of {formatDayDate(loan.start)} if the unit is free.</p>}
+    <Modal open={open} onClose={onClose} title="Confirm collection" description={`${e.name} · ${unit(loan.unitId)?.assetTag ?? 'no unit'} · ${loan.id}`} footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button onClick={submit} loading={busy} disabled={!checked || Boolean(blocker)}>Confirm handover</Button></>}>
+      {problem && (
+        <div role="alert" className="mb-4 rounded-xl bg-danger-soft px-3.5 py-3 text-[13px] text-danger">
+          <p className="font-semibold">Can’t hand this over</p>
+          <p className="mt-0.5 font-medium">{problem.message}</p>
+          {REALLOCATABLE.includes(problem.code) && (
+            <Link to={`/staff/loans/${loan.id}?realloc=1`} onClick={onClose} className="mt-2 inline-block font-semibold text-cobalt-700 underline underline-offset-2">
+              Reallocate to another unit
+            </Link>
+          )}
+        </div>
+      )}
+      {early && !problem && <p className="mb-4 rounded-xl bg-warning-soft px-3.5 py-2.5 text-[13px] font-medium text-warning">Early collection — the loan will start today instead of {formatDayDate(loan.start)}.</p>}
       <p className="mb-2 text-sm font-semibold">Pre-loan condition</p>
       <ConditionPicker value={condition} onChange={setCondition} />
       <FormField label="Inspection notes" optional className="mt-4">
@@ -107,7 +127,6 @@ export function CollectDialog({ loan, open, onClose }) {
       <div className="mt-4">
         <Checkbox checked={checked} onChange={setChecked} label="Student card checked and all accessories handed over" />
       </div>
-      {error && <p role="alert" className="mt-3 text-sm font-medium text-danger">{error}</p>}
     </Modal>
   );
 }

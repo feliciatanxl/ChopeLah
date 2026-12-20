@@ -1,13 +1,13 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import { ChevronRight, PackageCheck, Undo2, CalendarPlus, Repeat, X, Inbox, Send } from 'lucide-react';
 import { useDb, useLookup } from '@/hooks/useData';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { api } from '@/services';
 import { toast } from '@/store/toast';
-import { effectiveStatus, isUnitFree } from '@/domain/availability';
+import { effectiveStatus, isUnitFree, handoverBlocker } from '@/domain/availability';
 import { conditionLabel } from '@/mocks/catalog';
-import { formatDateTime, formatRange } from '@/lib/dates';
+import { formatDateTime, formatRange, todayISO } from '@/lib/dates';
 import { StaffHeader, Panel, PersonCell } from '@/features/staff/StaffUI';
 import { CollectDialog, ReturnDialog, ExtensionDecision } from '@/features/staff/LoanDialogs';
 import { LoanTimeline } from '@/features/loans/LoanTimeline';
@@ -22,7 +22,12 @@ export default function StaffLoanPage() {
   const db = useDb();
   const { eq, user, unit, loc } = useLookup();
   const loan = db.loans.find((l) => l.id === loanId);
-  const [dialog, setDialog] = useState(null);
+  const [sp, setSp] = useSearchParams();
+  const [dialog, setDialogState] = useState(sp.get('realloc') ? 'realloc' : null);
+  const setDialog = (d) => {
+    setDialogState(d);
+    if (!d && sp.get('realloc')) setSp({}, { replace: true });
+  };
   const [busy, setBusy] = useState(false);
   useDocumentTitle(loanId);
   if (!loan) return <EmptyState title="Loan not found" action={<ButtonLink to="/staff/loans">Active loans</ButtonLink>} />;
@@ -30,7 +35,9 @@ export default function StaffLoanPage() {
   const u = user(loan.userId);
   const st = effectiveStatus(loan);
   const audit = db.audit.filter((a) => a.loanId === loan.id);
-  const altUnits = db.units.filter((x) => x.equipmentId === loan.equipmentId && x.id !== loan.unitId && isUnitFree(db, x.id, loan.start, loan.end, { excludeLoanId: loan.id }));
+  const from = loan.start < todayISO() ? todayISO() : loan.start;
+  const altUnits = db.units.filter((x) => x.equipmentId === loan.equipmentId && x.id !== loan.unitId && isUnitFree(db, x.id, from, loan.end, { excludeLoanId: loan.id }));
+  const blocker = ['approved', 'ready'].includes(loan.status) ? handoverBlocker(db, loan) : null;
 
   const run = async (fn, msg) => {
     setBusy(true);
@@ -61,7 +68,7 @@ export default function StaffLoanPage() {
           <>
             {loan.status === 'pending' && <ButtonLink to={`/staff/approvals?loan=${loan.id}`} leftIcon={Inbox}>Review in queue</ButtonLink>}
             {loan.status === 'approved' && <Button variant="secondary" onClick={() => run(() => api.markReady(loan.id), 'Marked ready for collection')} loading={busy}>Mark ready</Button>}
-            {['approved', 'ready'].includes(loan.status) && altUnits.length > 0 && <Button variant="secondary" leftIcon={Repeat} onClick={() => setDialog('realloc')}>Reallocate unit</Button>}
+            {['approved', 'ready'].includes(loan.status) && <Button variant="secondary" leftIcon={Repeat} onClick={() => setDialog('realloc')}>Reallocate unit</Button>}
             {['approved', 'ready'].includes(loan.status) && <Button leftIcon={PackageCheck} onClick={() => setDialog('collect')}>Hand over</Button>}
             {loan.extension?.status === 'pending' && loan.status === 'on_loan' && <Button variant="secondary" leftIcon={CalendarPlus} onClick={() => setDialog('ext')}>Review extension</Button>}
             {st === 'overdue' && <Button variant="secondary" leftIcon={Send} onClick={() => run(() => api.sendReminder(loan.id), 'Reminder sent (simulated)')}>Send reminder</Button>}
@@ -73,6 +80,11 @@ export default function StaffLoanPage() {
         <div className="mt-2">
           <StatusBadge status={st} />
         </div>
+        {blocker && (
+          <p role="alert" className="mt-3 max-w-2xl rounded-xl bg-danger-soft px-3.5 py-2.5 text-[13px] font-medium text-danger">
+            Handover blocked: {blocker.message}
+          </p>
+        )}
       </StaffHeader>
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_400px]">
@@ -122,7 +134,8 @@ export default function StaffLoanPage() {
       {dialog === 'return' && <ReturnDialog loan={loan} open onClose={() => setDialog(null)} />}
       {dialog === 'ext' && <ExtensionDecision loan={loan} open onClose={() => setDialog(null)} />}
       <ConfirmDialog open={dialog === 'cancel'} onClose={() => setDialog(null)} loading={busy} onConfirm={() => run(() => api.cancelLoan(loan.id, 'Cancelled by staff'), `${loan.id} cancelled`)} title={`Cancel ${loan.id}?`} description="The student will be notified and any allocated unit is released." confirmLabel="Cancel loan" />
-      <Modal open={dialog === 'realloc'} onClose={() => setDialog(null)} title="Reallocate unit" description="Swap to another unit that is free for the same dates.">
+      <Modal open={dialog === 'realloc'} onClose={() => setDialog(null)} title="Reallocate unit" description="Swap to another unit that is free for the rest of this loan.">
+        {altUnits.length === 0 && <p className="pb-4 text-sm text-ink-3">No other {e.name} unit is free for {formatRange(from, loan.end)}. Ask the student to change dates, or cancel the booking.</p>}
         <ul className="space-y-2 pb-3">
           {altUnits.map((x) => (
             <li key={x.id}>

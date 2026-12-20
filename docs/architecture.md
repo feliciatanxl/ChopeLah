@@ -35,6 +35,9 @@ store/db.js (Zustand + localStorage) ◄── services/mockApi.js ── domain
 | Students with overdue items can't request; open-request limit | `loans.assertCanRequest` |
 | Extensions only if the same unit is free for the extra days | `loans.decideExtension` |
 | Units on loan or reserved can't be sent to maintenance or archived | `inventory.*` |
+| Handover re-checks the physical unit: it must exist, match the model, be serviceable, not still be out with another borrower (even if overdue) and not be held by another booking from today to the return date | `availability.handoverBlocker`, `loans.confirmCollection` |
+| The counter shortcut (approved → ready → on loan) is one all-or-nothing step | `loans.handOver`, `mockApi.handOver` |
+| Suggested alternative dates keep the full requested length; if no single unit is free throughout, nothing is suggested | `availability.nextAvailableRange` |
 
 ## Limits of the demo (important)
 
@@ -70,6 +73,11 @@ Secrets Manager — only if a third-party secret is introduced (none needed toda
 | `Units` | PK `equipmentId`, SK `unitId` | `assetTag` and `serial` unique via GSI |
 | `Loans` | PK `loanId` | GSI1 `userId#createdAt` (my loans), GSI2 `status#start` (queues) |
 | `Reservations` | PK `unitId`, SK `date` | One item per unit per held day. Approval writes them in a `TransactWriteItems` with `attribute_not_exists` so overlapping allocations fail atomically. |
+| `UnitPossession` | PK `unitId` | Who physically has the unit now. **Handover** must also be atomic: one transaction that (a) conditions the loan on `status IN (approved, ready)`, (b) conditions this item on `attribute_not_exists(loanId)` (nobody else still holds the unit, including overdue borrowers), (c) re-checks the unit is `available`, and (d) writes the loan as `on_loan`. Return deletes the possession item. |
+
+The browser tests (`src/tests/regressions.test.js`, `scripts/ui-regressions.mjs`) prove the rules on
+one browser's data only. They do **not** prove safety when two staff members act at the same time;
+that needs the conditional writes above plus a server-side test that fires concurrent handovers.
 | `Notifications` | PK `audience`, SK `at#id` | TTL after 90 days |
 | `Audit` | PK `entityId`, SK `at#id` | Append-only; the API role has no update/delete permission on this table |
 

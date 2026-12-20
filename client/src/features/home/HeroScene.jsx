@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { motion, useMotionValue, useSpring, useTransform, useReducedMotion } from 'motion/react';
 import { Mascot } from '@/components/brand/Mascot';
 import { artUrl } from '@/components/equipment/EquipmentImage';
-import { addDays, formatShortDate, nextWeekday, todayISO } from '@/lib/dates';
+import { addDays, formatRange, nextWeekday, todayISO } from '@/lib/dates';
 
 function useLayer(sx, sy, depth) {
   return { x: useTransform(sx, (v) => v * depth), y: useTransform(sy, (v) => v * depth) };
@@ -146,7 +146,7 @@ export function HeroScene() {
         initial={reduce ? false : { opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.6, duration: 0.5 }}
-        className="absolute left-[5%] top-[6%] w-[56%] max-w-[290px] rounded-2xl bg-white/95 p-3 shadow-lg ring-1 ring-black/5 backdrop-blur sm:p-3.5"
+        className="absolute left-[5%] top-[6%] w-[64%] max-w-[290px] rounded-2xl bg-white/95 p-3 shadow-lg ring-1 ring-black/5 backdrop-blur sm:p-3.5"
       >
         <div className="flex items-center gap-2.5">
           <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-success-soft">
@@ -157,7 +157,7 @@ export function HeroScene() {
           <div className="min-w-0">
             <p className="truncate text-[12px] font-bold text-ink sm:text-[13px]">Sony Alpha A6400</p>
             <p className="truncate text-[11px] text-ink-3 sm:text-[12px]">
-              {formatShortDate(start)} – {formatShortDate(end)} · Ready to collect
+              Ready · {formatRange(start, end).replace(/ \d{4}$/, '')}
             </p>
           </div>
         </div>

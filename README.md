@@ -23,6 +23,7 @@ Optional checks (need Chrome or Edge installed; uses `playwright-core`, no brows
 
 ```bash
 node scripts/e2e-flow.mjs http://localhost:5173          # full request → approve → collect → return walkthrough
+node scripts/ui-regressions.mjs http://localhost:4173    # search, double-lending, layout and overflow checks (run after npm run build && npx vite preview)
 node scripts/screenshots.mjs http://localhost:5173 screenshots "/@1440" "/app@390#student" "/staff@1440#staff"
 ```
 

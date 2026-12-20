@@ -116,6 +116,7 @@ export default function KitDetailPage() {
                     {r.reason && dates.start && (
                       <p className="mt-1 flex items-center gap-1.5 text-[12.5px] font-medium text-danger">
                         <CircleExclamationPoint className="size-3.5" aria-hidden /> {r.reason}
+                        {!r.next && r.a.free === 0 && <span className="ml-1 text-ink-3">No {loanDays(dates.start, dates.end || dates.start)}-day window left in the booking period.</span>}
                         {r.next && (
                           <button type="button" onClick={() => setDates(r.next)} className="ml-1 font-semibold text-cobalt-600 underline-offset-2 hover:underline">
                             Try {formatRange(r.next.start, r.next.end)}
