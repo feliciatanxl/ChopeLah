@@ -105,9 +105,9 @@ export function HeroSearch({ className }) {
         </div>
         <span className="hidden w-px self-stretch bg-line md:block lg:hidden xl:block" aria-hidden />
         <div className="min-w-0 flex-[1.3]">
-          <DateRangeField value={dates} onChange={setDates} min={earliestStart(db.settings)} max={latestStart(db.settings)} tone="bare" className="h-full [&>button]:rounded-2xl [&>button]:border-0" />
+          <DateRangeField value={dates} onChange={setDates} min={earliestStart(db.settings)} max={latestStart(db.settings)} tone="bare" className="h-full" />
         </div>
-        <Button type="submit" size="xl" className="md:w-auto md:px-7 lg:w-full xl:w-auto" leftIcon={Search}>
+        <Button type="submit" size="xl" className="md:h-auto md:min-h-14 md:w-auto md:px-7 lg:h-14 lg:w-full xl:h-auto xl:min-h-14 xl:w-auto" leftIcon={Search}>
           Search
         </Button>
       </div>

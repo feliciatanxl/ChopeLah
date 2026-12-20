@@ -129,10 +129,7 @@ export function HowItWorks() {
                     {on ? <Icon className="size-5" aria-hidden /> : s.id}
                   </span>
                   <span className="min-w-0">
-                    <span className="flex items-baseline gap-2">
-                      <span className="num text-xs font-bold text-ink-4">0{s.id}</span>
-                      <span className="font-display text-lg font-bold text-ink">{s.title}</span>
-                    </span>
+                    <span className="block font-display text-lg font-bold text-ink">{s.title}</span>
                     <span className={cn('grid transition-[grid-template-rows] duration-300', on ? 'grid-rows-[1fr]' : 'grid-rows-[0fr] lg:grid-rows-[1fr]')}>
                       <span className="overflow-hidden">
                         <span className={cn('mt-1 block text-[15px] leading-relaxed', on ? 'text-ink-2' : 'text-ink-3')}>{s.body}</span>

@@ -68,17 +68,9 @@ function Hero() {
         </motion.div>
         <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55, delay: 0.18 }} className="relative z-20 lg:col-start-1 lg:row-start-2 lg:self-start">
           <HeroSearch className="lg:mt-8" />
-          <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
-            <ButtonLink to="/browse" size="lg" rightIcon={ArrowRight}>
-              Browse Equipment
-            </ButtonLink>
-            <ButtonLink to="/#how-it-works" size="lg" variant="ghost">
-              How It Works
-            </ButtonLink>
-            <p className="num text-[13px] font-medium text-ink-3">
-              {models} models · {units} units · {db.locations.length} counters
-            </p>
-          </div>
+          <p className="num mt-4 text-[13px] font-medium text-ink-3">
+            {models} models · {units} units · {db.locations.length} counters
+          </p>
         </motion.div>
       </div>
     </section>
@@ -223,12 +215,6 @@ function FaqSection() {
         </div>
         <div>
           <Faq />
-          <p className="mt-5 text-sm text-ink-3">
-            Still stuck?{' '}
-            <Link to="/help" className="font-semibold text-cobalt-600 hover:underline">
-              Visit the Help Centre
-            </Link>
-          </p>
         </div>
       </div>
     </section>

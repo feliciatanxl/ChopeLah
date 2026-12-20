@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router';
 import { motion } from 'motion/react';
-import { ArrowRight, QrCode, TriangleExclamationPoint, Search, Clock3 } from 'lucide-react';
+import { ArrowRight, QrCode, TriangleExclamationPoint, Clock3 } from 'lucide-react';
 import { useDb, useFavourites, useMyLoans, useRecent } from '@/hooks/useData';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useCurrentUser } from '@/store/session';
@@ -15,7 +15,6 @@ import { EquipmentCard } from '@/components/equipment/EquipmentCard';
 import { EquipmentImage } from '@/components/equipment/EquipmentImage';
 import { SearchBox } from '@/components/equipment/SearchBox';
 import { LoanCard } from '@/features/loans/LoanCard';
-import { BorrowTicket } from '@/features/borrowing/BorrowTicket';
 
 function Section({ title, action, children, className }) {
   return (
@@ -39,7 +38,7 @@ function UpNextCard({ to, tone, icon: Icon, kicker, equipment, line, cta }) {
         </p>
         <p className={`mt-2 font-display text-[20px] font-bold leading-snug ${blue ? 'text-white' : ''}`}>{equipment?.name}</p>
         <p className={`mt-1 text-[13.5px] ${blue ? 'text-white/80' : 'text-navy-800'}`}>{line}</p>
-        <span className={`mt-auto inline-flex w-fit items-center gap-2 rounded-xl px-3.5 py-2 pt-2 font-display text-[13px] font-bold ${blue ? 'bg-white text-cobalt-700' : 'bg-navy-900 text-white'}`} style={{ marginTop: 'auto' }}>
+        <span className={`mt-4 inline-flex w-fit items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2 font-display text-[13px] font-bold ${blue ? 'bg-white text-cobalt-700' : 'bg-navy-900 text-white'}`} style={{ marginTop: 'auto' }}>
           {cta} <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
         </span>
       </div>
@@ -111,71 +110,64 @@ export default function StudentHomePage() {
             <div className="min-w-0 flex-1">
               <h2 className="text-lg font-bold text-danger">Please return {overdue.length > 1 ? 'these items' : 'this item'} as soon as possible</h2>
               <p className="mt-1 text-sm text-ink-2">New requests are paused until overdue equipment is back. Other students are waiting for it.</p>
-              <div className="mt-4 space-y-3">
-                {overdue.map((l) => (
-                  <LoanCard key={l.id} loan={l} />
-                ))}
-              </div>
             </div>
+          </div>
+          <div className="mt-4 space-y-3">
+            {overdue.map((l) => (
+              <LoanCard key={l.id} loan={l} />
+            ))}
           </div>
         </motion.section>
       )}
 
-      {/* Up next + collection pass */}
-      <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_400px]">
-        <div className="min-w-0 space-y-10">
-          {(toCollect.length > 0 || nextReturn) && (
-            <Section title="Up next">
-              <div className="grid gap-4 md:grid-cols-2">
-                {toCollect[0] && (
-                  <UpNextCard
-                    to={`/app/loans/${toCollect[0].id}`}
-                    tone="blue"
-                    icon={QrCode}
-                    kicker="Ready for collection"
-                    equipment={db.equipment.find((e) => e.id === toCollect[0].equipmentId)}
-                    line={`${diffDays(today, toCollect[0].start) <= 0 ? 'Collect today' : `From ${formatDayDate(toCollect[0].start)}`} · ${db.locations.find((l) => l.id === toCollect[0].locationId)?.short}`}
-                    cta="Collection pass"
-                  />
-                )}
-                {nextReturn && (
-                  <UpNextCard
-                    to={`/app/loans/${nextReturn.id}`}
-                    tone="yellow"
-                    icon={Clock3}
-                    kicker="Next return"
-                    equipment={db.equipment.find((e) => e.id === nextReturn.equipmentId)}
-                    line={`${dueLabel(nextReturn.end, today)} · ${formatDayDate(nextReturn.end)}`}
-                    cta="Return details"
-                  />
-                )}
-              </div>
-            </Section>
-          )}
-          <Section
-            title="Active loans & requests"
-            action={
-              <Link to="/app/loans" className="text-sm font-semibold text-cobalt-600 hover:underline">
-                All loans
-              </Link>
-            }
-          >
-            {[...active, ...toCollect, ...pending].length ? (
-              <div className="space-y-3">
-                {[...active, ...toCollect, ...pending].map((l) => (
-                  <LoanCard key={l.id} loan={l} />
-                ))}
-              </div>
-            ) : (
-              <EmptyState compact title="No active loans" description="Find something for your next project." action={<ButtonLink to="/browse">Browse equipment</ButtonLink>} />
-            )}
-          </Section>
-        </div>
-        {toCollect[0] && (
-          <Section title="Your collection pass" className="xl:sticky xl:top-24 xl:self-start">
-            <BorrowTicket loan={toCollect[0]} />
+      {/* Up next & active loans */}
+      <div className="min-w-0 space-y-10">
+        {(toCollect.length > 0 || nextReturn) && (
+          <Section title="Up next">
+            <div className="grid gap-4 md:grid-cols-2">
+              {toCollect[0] && (
+                <UpNextCard
+                  to={`/app/loans/${toCollect[0].id}`}
+                  tone="blue"
+                  icon={QrCode}
+                  kicker="Ready for collection"
+                  equipment={db.equipment.find((e) => e.id === toCollect[0].equipmentId)}
+                  line={`${diffDays(today, toCollect[0].start) <= 0 ? 'Collect today' : `From ${formatDayDate(toCollect[0].start)}`} · ${db.locations.find((l) => l.id === toCollect[0].locationId)?.short}`}
+                  cta="Collection pass"
+                />
+              )}
+              {nextReturn && (
+                <UpNextCard
+                  to={`/app/loans/${nextReturn.id}`}
+                  tone="yellow"
+                  icon={Clock3}
+                  kicker="Next return"
+                  equipment={db.equipment.find((e) => e.id === nextReturn.equipmentId)}
+                  line={`${dueLabel(nextReturn.end, today)} · ${formatDayDate(nextReturn.end)}`}
+                  cta="Return details"
+                />
+              )}
+            </div>
           </Section>
         )}
+        <Section
+          title="Active loans & requests"
+          action={
+            <Link to="/app/loans" className="text-sm font-semibold text-cobalt-600 hover:underline">
+              All loans
+            </Link>
+          }
+        >
+          {[...active, ...toCollect, ...pending].length ? (
+            <div className="space-y-3">
+              {[...active, ...toCollect, ...pending].map((l) => (
+                <LoanCard key={l.id} loan={l} />
+              ))}
+            </div>
+          ) : (
+            <EmptyState compact title="No active loans" description="Find something for your next project." action={<ButtonLink to="/browse">Browse equipment</ButtonLink>} />
+          )}
+        </Section>
       </div>
       {recommended.length > 0 && (
         <Section
@@ -211,16 +203,6 @@ export default function StudentHomePage() {
         </Section>
       )}
 
-      <Link to="/browse" className="group flex items-center gap-4 rounded-[22px] bg-white p-5 ring-1 ring-line hover:shadow-sm">
-        <span className="grid size-11 place-items-center rounded-2xl bg-cobalt-50 text-cobalt-600">
-          <Search className="size-5" aria-hidden />
-        </span>
-        <span className="flex-1">
-          <span className="block font-display font-bold">Browse the full catalogue</span>
-          <span className="block text-sm text-ink-3">{db.equipment.filter((e) => !e.archived).length} models across {db.categories.length} categories</span>
-        </span>
-        <ArrowRight className="size-5 text-ink-4 transition-transform group-hover:translate-x-1" aria-hidden />
-      </Link>
     </div>
   );
 }

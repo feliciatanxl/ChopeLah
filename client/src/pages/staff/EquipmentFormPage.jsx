@@ -198,15 +198,15 @@ export default function EquipmentFormPage() {
               {(p) => <Textarea {...p} {...register('description')} rows={4} />}
             </FormField>
           </Panel>
-          <Panel title="What’s included" bodyClassName="grid gap-5 p-5 md:grid-cols-3">
-            <FormField label="Accessories" hint="One per line" optional>
-              {(p) => <Textarea {...p} {...register('accessories')} rows={6} placeholder={'Battery\nCharger\nCase'} />}
+          <Panel title="What’s included" bodyClassName="grid gap-x-5 gap-y-5 p-5 md:grid-cols-3 md:gap-y-0">
+            <FormField label="Accessories" hint="One per line" optional className="md:row-span-3 md:grid md:grid-rows-subgrid [&_label]:self-end">
+              {(p) => <Textarea {...p} {...register('accessories')} rows={6} placeholder={'Battery\nCharger\nCase'} className="h-[168px]" />}
             </FormField>
-            <FormField label="Borrowing requirements" hint="One per line" optional>
-              {(p) => <Textarea {...p} {...register('requirements')} rows={6} placeholder="Supervisor approval needed" />}
+            <FormField label="Requirements" hint="One per line" optional className="md:row-span-3 md:grid md:grid-rows-subgrid [&_label]:self-end">
+              {(p) => <Textarea {...p} {...register('requirements')} rows={6} placeholder="Supervisor approval needed" className="h-[168px]" />}
             </FormField>
-            <FormField label="Specifications" hint="Key: Value per line" optional error={errors.specs?.message}>
-              {(p) => <Textarea {...p} {...register('specs')} rows={6} placeholder={'Sensor: 24MP APS-C\nWeight: 400 g'} className="font-mono text-[13px]" />}
+            <FormField label="Specifications" hint="Key: Value per line" optional error={errors.specs?.message} className="md:row-span-3 md:grid md:grid-rows-subgrid [&_label]:self-end">
+              {(p) => <Textarea {...p} {...register('specs')} rows={6} placeholder={'Sensor: 24MP APS-C\nWeight: 400 g'} className="h-[168px] font-mono text-[13px]" />}
             </FormField>
           </Panel>
           {creating && (

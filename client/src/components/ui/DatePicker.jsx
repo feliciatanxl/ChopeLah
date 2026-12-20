@@ -52,13 +52,20 @@ export function RangeCalendar({ value, onChange, min, max, booked = new Set(), l
   );
 }
 
-export function CalendarLegend({ className }) {
+export function CalendarLegend({ className, align = 'center' }) {
   return (
-    <div className={cn('flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-ink-3', className)}>
-      <span className="flex items-center gap-1.5"><span className="size-3 rounded bg-cobalt-500" />Selected</span>
-      <span className="flex items-center gap-1.5"><span className="relative size-3 rounded bg-white ring-1 ring-line"><span className="absolute bottom-0.5 left-1/2 size-1 -translate-x-1/2 rounded-full bg-warning" /></span>Few left</span>
-      <span className="flex items-center gap-1.5"><span className="size-3 rounded bg-[repeating-linear-gradient(135deg,#fff_0_2px,#e4e7ec_2px_3px)] ring-1 ring-line" />Fully choped</span>
-      <span className="flex items-center gap-1.5"><span className="size-3 rounded bg-mist" />Counter closed</span>
+    <div className={cn('@container w-full', className)}>
+      <div
+        className={cn(
+          'grid w-fit grid-cols-2 gap-x-5 gap-y-1.5 text-[11.5px] text-ink-3 @[340px]:flex @[340px]:w-full @[340px]:flex-nowrap @[340px]:items-center @[340px]:gap-x-3',
+          align === 'center' ? 'mx-auto @[340px]:justify-center' : '@[340px]:justify-start',
+        )}
+      >
+        <span className="flex items-center gap-1.5 whitespace-nowrap"><span className="size-3 shrink-0 rounded bg-cobalt-500" />Selected</span>
+        <span className="flex items-center gap-1.5 whitespace-nowrap"><span className="relative size-3 shrink-0 rounded bg-white ring-1 ring-line"><span className="absolute bottom-0.5 left-1/2 size-1 -translate-x-1/2 rounded-full bg-warning" /></span>Few left</span>
+        <span className="flex items-center gap-1.5 whitespace-nowrap"><span className="size-3 shrink-0 rounded bg-[repeating-linear-gradient(135deg,#fff_0_2px,#e4e7ec_2px_3px)] ring-1 ring-line" />Fully choped</span>
+        <span className="flex items-center gap-1.5 whitespace-nowrap"><span className="size-3 shrink-0 rounded bg-mist" />Counter closed</span>
+      </div>
     </div>
   );
 }
@@ -112,7 +119,7 @@ export function DateRangeField({ value, onChange, min, max, booked, limited, cla
             onClick={openPicker}
             aria-haspopup="dialog"
             aria-expanded={open}
-            className={cn('group flex min-w-0 flex-col items-start px-4 text-left transition-colors hover:bg-mist focus-visible:bg-mist', compact ? 'py-2' : 'py-3', i === 1 && 'border-l border-line')}
+            className={cn('group flex min-w-0 flex-col items-start justify-center px-4 text-left transition-colors hover:bg-mist focus-visible:bg-mist', compact ? 'py-2' : tone === 'bare' ? 'py-2.5' : 'py-3', i === 1 && 'border-l border-line')}
           >
             <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-3">{labels[i]}</span>
             <span className={cn('mt-0.5 truncate text-[15px] font-semibold', v ? 'text-ink' : 'text-ink-4')}>{v ? formatDayDate(v) : 'Add date'}</span>
@@ -143,7 +150,7 @@ export function DateRangeField({ value, onChange, min, max, booked, limited, cla
         months={isDesktop ? 2 : 1}
       />
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
-        <CalendarLegend />
+        <CalendarLegend align="start" className="min-w-0 flex-1" />
         <div className="flex gap-2">
           {(value?.start || value?.end) && (
             <Button size="sm" variant="ghost" onClick={() => onChange({ start: '', end: '' })}>
