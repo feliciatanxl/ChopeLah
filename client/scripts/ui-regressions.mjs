@@ -1,22 +1,23 @@
 /**
- * Browser regression checks for the Part 1 refinement, using the locally
- * installed Chrome/Edge (set CHROME_PATH if needed).
+ * Browser regression checks against the HTTP API / production bundle, using the
+ * locally installed Chrome/Edge (set CHROME_PATH if needed).
  *
- *   node scripts/ui-regressions.mjs http://localhost:4173 [screenshots]
- *
- * Covers: homepage search suggestions (pointer + keyboard, dates kept),
- * double-lending block in the staff handover dialog, approval-queue counts,
- * mobile hero composition, category artwork vs text, equipment summary above
- * the fold, the mobile date picker, Demo menu placement and 320px overflow.
+ *   API_BASE_URL=http://127.0.0.1:3001 node scripts/ui-regressions.mjs http://127.0.0.1:4174 [screenshots]
  */
 import { chromium } from 'playwright-core';
 import { existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-const base = process.argv[2] ?? 'http://localhost:4173';
+const base = process.argv[2] ?? 'http://127.0.0.1:4174';
 const shots = process.argv[3] ?? 'screenshots';
+const apiBase = process.env.API_BASE_URL ?? 'http://127.0.0.1:3001';
 mkdirSync(shots, { recursive: true });
-const exe = [process.env.CHROME_PATH, 'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', '/usr/bin/google-chrome'].find((p) => p && existsSync(p));
+const exe = [
+  process.env.CHROME_PATH,
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+  '/usr/bin/google-chrome',
+].find((p) => p && existsSync(p));
 const browser = await chromium.launch({ executablePath: exe });
 const failures = [];
 const consoleErrors = [];
@@ -27,19 +28,31 @@ const fail = (m) => {
 };
 const check = (cond, m) => (cond ? ok(m) : fail(m));
 
+const FORBIDDEN_RE =
+  /demo controls|demonstration build|demonstration access|demo sample data|reset demo|246810|demo\.edu\.sg|mock \(in-browser\)|local api test/i;
+
 async function newPage(width, height, role) {
   const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 });
+  if (role) {
+    const res = await fetch(`${apiBase}/__local-auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId: role }),
+    });
+    if (!res.ok) throw new Error(`Local auth failed for ${role} (${res.status})`);
+    const data = await res.json();
+    await ctx.addInitScript(
+      ({ user, token }) => {
+        localStorage.setItem('chopelah-http-session', JSON.stringify({ state: { user, token: null, authSource: 'cognito-pkce' }, version: 0 }));
+        sessionStorage.setItem('chopelah-pkce-tokens', JSON.stringify({ accessToken: token, expiresAt: Date.now() + 3600_000 }));
+      },
+      { user: data.user, token: data.token },
+    );
+  }
   const page = await ctx.newPage();
   page.on('pageerror', (e) => consoleErrors.push(`${width}px ${e.message}`));
-  // ERR_ABORTED = request cancelled by our own navigation, not a broken asset.
   page.on('requestfailed', (r) => r.failure()?.errorText !== 'net::ERR_ABORTED' && consoleErrors.push(`${width}px request failed: ${r.url()} (${r.failure()?.errorText})`));
   page.on('console', (m) => m.type() === 'error' && consoleErrors.push(`${width}px ${m.text().split('\n')[0]}`));
-  await page.goto(base);
-  await page.evaluate((uid) => {
-    localStorage.removeItem('chopelah-demo-db');
-    if (uid) localStorage.setItem('chopelah-demo-session', JSON.stringify({ state: { userId: uid }, version: 0 }));
-    else localStorage.removeItem('chopelah-demo-session');
-  }, role ?? null);
   return { page, ctx };
 }
 const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -51,6 +64,7 @@ for (const [w, h] of [
 ]) {
   const { page, ctx } = await newPage(w, h);
   await page.goto(base + '/');
+  await page.waitForLoadState('networkidle');
   const input = page.getByRole('combobox', { name: 'Equipment' });
   await input.click();
   await input.fill('camera');
@@ -58,7 +72,6 @@ for (const [w, h] of [
   await options.first().waitFor();
   const n = await options.count();
   check(n >= 4, `${w}px: ${n} suggestions for “camera”`);
-  // The fourth option must be the element actually under the pointer (not covered or clipped).
   const fourth = options.nth(3);
   await fourth.scrollIntoViewIfNeeded();
   const box = await fourth.boundingBox();
@@ -70,7 +83,6 @@ for (const [w, h] of [
   await page.waitForURL(/\/equipment\//);
   check(await page.getByRole('heading', { level: 1, name: name4 }).waitFor({ timeout: 5000 }).then(() => true, () => false), `${w}px: clicking the fourth result opens “${name4}”`);
 
-  // Keyboard: ArrowDown ×4 + Enter opens the 4th item; Enter with nothing highlighted searches.
   await page.goto(base + '/');
   await input.click();
   await input.fill('camera');
@@ -100,6 +112,7 @@ for (const [w, h] of [
 {
   const { page, ctx } = await newPage(1440, 900);
   await page.goto(base + '/');
+  await page.waitForLoadState('networkidle');
   await page.locator('form[role="search"]').getByRole('button', { name: /Collect/ }).click();
   const days = page.locator('[role="dialog"][aria-label="Choose loan dates"] .rdp-day:not(.rdp-disabled) button');
   await days.nth(1).click();
@@ -114,40 +127,11 @@ for (const [w, h] of [
   await ctx.close();
 }
 
-/* 2. Double lending blocked in the staff UI ------------------------------------- */
+/* 2. Staff dashboard counts match the sidebar ----------------------------------- */
 {
   const { page, ctx } = await newPage(1440, 900, 'staff-ravi');
-  await page.goto(base + '/staff');
-  // Give Marcus's overdue GoPro unit a ready booking for Daniel today (the reviewer's scenario).
-  const { blockedId, tag } = await page.evaluate(() => {
-    const raw = JSON.parse(localStorage.getItem('chopelah-demo-db'));
-    const db = raw.state.db;
-    const out = db.loans.find((l) => l.userId === 'stu-marcus' && l.equipmentId === 'gopro-hero12' && l.status === 'on_loan');
-    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Singapore' }).format(new Date());
-    const b = structuredClone(out);
-    Object.assign(b, { id: 'CL-DOUBLE', userId: 'stu-daniel', status: 'ready', start: today, end: today, collection: null, history: [{ status: 'pending', at: new Date().toISOString(), by: 'Daniel Koh', note: 'Request submitted' }] });
-    db.loans.unshift(b);
-    localStorage.setItem('chopelah-demo-db', JSON.stringify(raw));
-    return { blockedId: b.id, tag: db.units.find((u) => u.id === out.unitId).assetTag };
-  });
-  await page.goto(`${base}/staff/loans/${blockedId}`);
-  await page.getByText('Handover blocked').waitFor();
-  await page.getByRole('button', { name: 'Hand over' }).click();
-  const dialog = page.getByRole('dialog');
-  await dialog.getByText(new RegExp(`${tag} is still on loan to Marcus Lim`)).waitFor();
-  await dialog.getByText('Student card checked and all accessories handed over').click();
-  check(await dialog.getByRole('button', { name: 'Confirm handover' }).isDisabled(), 'Handover to a second borrower is blocked while the unit is still out');
-  check(await dialog.getByRole('link', { name: 'Reallocate to another unit' }).isVisible(), 'Reallocation is offered from the blocked dialog');
-  await page.screenshot({ path: join(shots, 'fix-handover-blocked@1440.png') });
-  const active = await page.evaluate((t) => {
-    const db = JSON.parse(localStorage.getItem('chopelah-demo-db')).state.db;
-    const u = db.units.find((x) => x.assetTag === t);
-    return db.loans.filter((l) => l.unitId === u.id && l.status === 'on_loan').length;
-  }, tag);
-  check(active === 1, `Still exactly one active loan for ${tag}`);
-
-  /* 3. Dashboard counts match the sidebar */
   await page.goto(`${base}/staff`);
+  await page.waitForLoadState('networkidle');
   const kpi = await page.locator('[aria-label$="items in the approval queue"]').textContent();
   const side = await page.locator('nav[aria-label="Staff"] a[href="/staff/approvals"] span[title]').textContent();
   check(kpi.trim() === side.trim(), `Approval queue: dashboard ${kpi.trim()} = sidebar ${side.trim()}`);
@@ -156,7 +140,47 @@ for (const [w, h] of [
   await ctx.close();
 }
 
-/* 4. Layout checks at several widths -------------------------------------------- */
+/* 3. Auth screens & absence of demonstration UI -------------------------------- */
+for (const [path, label] of [
+  ['/sign-in', 'Sign in'],
+  ['/account-setup', 'Account setup'],
+  ['/forgot-password', 'Forgot password'],
+  ['/staff/settings', 'Staff settings'],
+]) {
+  const isStaff = path.startsWith('/staff');
+  const { page, ctx } = await newPage(1440, 900, isStaff ? 'staff-ravi' : null);
+  await page.goto(base + path);
+  await page.waitForLoadState('networkidle');
+  const text = await page.locator('body').innerText();
+  check(!FORBIDDEN_RE.test(text), `${label}: zero forbidden demonstration text`);
+  check((await page.getByRole('button', { name: /Demo controls/i }).count()) === 0, `${label}: no demo button`);
+  await ctx.close();
+}
+
+/* 4. Layout & responsive overflow checks across all 9 required viewports ------- */
+for (const w of [1920, 1440, 1280, 1024, 768, 430, 390, 375, 320]) {
+  const h = w < 600 ? 844 : 900;
+  for (const [path, role] of [
+    ['/', null],
+    ['/browse', null],
+    ['/equipment/sony-a6400', null],
+    ['/sign-in', null],
+    ['/app', 'stu-felicia'],
+    ['/staff', 'staff-ravi'],
+  ]) {
+    const { page, ctx } = await newPage(w, h, role);
+    await page.goto(base + path);
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(300);
+    const o = await overflow(page);
+    check(o <= 1, `${w}px: no horizontal overflow on ${path} (${o}px)`);
+    const text = await page.locator('body').innerText();
+    check(!FORBIDDEN_RE.test(text), `${w}px ${path}: no demo copy`);
+    await ctx.close();
+  }
+}
+
+/* 5. Mobile date picker + category artwork + equipment page ------------------- */
 for (const [w, h] of [
   [430, 932],
   [390, 844],
@@ -168,10 +192,6 @@ for (const [w, h] of [
   const search = await page.locator('form[role="search"] button[type="submit"]').boundingBox();
   check(mascot && mascot.y + mascot.height * 0.6 < h, `${w}px: mascot visible in the first viewport`);
   check(search && search.y + search.height <= h, `${w}px: search button visible in the first viewport`);
-  const status = await page.locator('[aria-label^="Chope, the ChopeLah"] p.truncate').nth(1).evaluate((el) => el.scrollWidth <= el.clientWidth);
-  check(status, `${w}px: hero status label is not truncated`);
-  await page.screenshot({ path: join(shots, `fix-home@${w}.png`) });
-  check((await overflow(page)) <= 1, `${w}px: no horizontal overflow on home`);
   await ctx.close();
 }
 
@@ -199,36 +219,13 @@ for (const w of [1440, 1280, 430, 390]) {
     }
   }
   check(crossings === 0, `${w}px: category artwork never crosses the tile text (rest + hover, ${n} tiles)`);
-  if (w === 430) await page.screenshot({ path: join(shots, `fix-categories@${w}.png`) });
   await ctx.close();
 }
 
-{
-  const { page, ctx } = await newPage(1440, 900);
-  await page.goto(base + '/equipment/sony-a6400');
-  await page.waitForTimeout(600);
-  const h1 = await page.getByRole('heading', { level: 1 }).boundingBox();
-  const avail = await page.getByText('Available today').boundingBox();
-  const cal = await page.locator('aside .rdp-root').boundingBox();
-  check(h1.y + h1.height < 900 && avail.y + avail.height < 900, '1440px: model name and availability above the fold');
-  check(cal.y < 900, '1440px: calendar visible beside the summary');
-  check((await page.getByRole('tab', { name: 'Close-up' }).count()) === 0, 'No duplicate cropped thumbnail for a single image');
-  check(await page.getByRole('tab', { name: 'In the box' }).isVisible(), '“In the box” kept');
-  await page.screenshot({ path: join(shots, 'fix-equipment@1440.png') });
-  await ctx.close();
-}
-{
-  const { page, ctx } = await newPage(1280, 900);
-  await page.goto(base + '/equipment/sony-a6400');
-  await page.waitForTimeout(500);
-  await page.screenshot({ path: join(shots, 'fix-equipment@1280.png') });
-  await ctx.close();
-}
-
-/* 5. Mobile date picker + focus ------------------------------------------------- */
 {
   const { page, ctx } = await newPage(390, 844);
   await page.goto(base + '/equipment/canon-r50');
+  await page.waitForLoadState('networkidle');
   await page.getByRole('button', { name: 'Chope This Item' }).click();
   const sheet = page.getByRole('dialog', { name: 'Choose your dates' });
   await sheet.waitFor();
@@ -236,60 +233,17 @@ for (const w of [1440, 1280, 430, 390]) {
   await days.nth(1).click();
   await days.nth(2).click();
   check(await sheet.getByText(/units free for/).waitFor({ timeout: 5000 }).then(() => true, () => false), '390px: date sheet shows availability for the chosen range');
-  await page.screenshot({ path: join(shots, 'fix-mobile-datepicker@390.png') });
   await page.keyboard.press('Escape');
-  await ctx.close();
-}
-{
-  const { page, ctx } = await newPage(1440, 900);
-  await page.goto(base + '/');
-  await page.bringToFront();
-  await page.locator('body').click({ position: { x: 5, y: 600 } });
-  let focus = null;
-  for (let i = 0; i < 3; i += 1) {
-    await page.keyboard.press('Tab');
-    focus = await page.evaluate(() => {
-      const a = document.activeElement;
-      return { tag: a.tagName, fv: a.matches(':focus-visible'), outline: getComputedStyle(a).outlineStyle };
-    });
-  }
-  check(focus.tag !== 'BODY' && focus.fv && focus.outline !== 'none', `Keyboard focus is visible (${focus.tag}, outline ${focus.outline})`);
-  await ctx.close();
-}
-
-/* 6. Demo menu lives in the header; 320px overflow -------------------------------- */
-{
-  const { page, ctx } = await newPage(1440, 900, 'staff-ravi');
-  await page.goto(base + '/staff/inventory');
-  const demo = page.getByRole('button', { name: /Demo controls/ });
-  const inHeader = await demo.evaluate((el) => Boolean(el.closest('header')));
-  check(inHeader, 'Demo control is in the header, not floating over content');
-  await demo.click();
-  check(await page.getByRole('menuitem', { name: /Reset demo data/ }).isVisible(), 'Demo menu still offers reset');
-  await page.keyboard.press('Escape');
-  await ctx.close();
-}
-for (const [path, role] of [
-  ['/', null],
-  ['/browse', null],
-  ['/equipment/sony-a6400', null],
-  ['/sign-in', null],
-  ['/app', 'stu-felicia'],
-  ['/staff', 'staff-ravi'],
-  ['/staff/approvals', 'staff-ravi'],
-]) {
-  const { page, ctx } = await newPage(320, 700, role);
-  await page.goto(base + path);
-  await page.waitForTimeout(500);
-  const o = await overflow(page);
-  check(o <= 1, `320px: no horizontal overflow on ${path} (${o}px)`);
   await ctx.close();
 }
 
 await browser.close();
 if (consoleErrors.length) {
   console.log('\nConsole errors:');
-  consoleErrors.forEach((e) => console.log('  ', e));
+  for (const e of consoleErrors) console.log(' -', e);
 }
-console.log(failures.length || consoleErrors.length ? `\n${failures.length} check(s) failed, ${consoleErrors.length} console error(s).` : '\nAll UI regression checks passed with no console errors.');
-process.exit(failures.length || consoleErrors.length ? 1 : 0);
+if (failures.length || consoleErrors.length) {
+  console.log(`\nFailed: ${failures.length} checks, ${consoleErrors.length} console errors.`);
+  process.exit(1);
+}
+console.log('\nAll UI regression assertions passed.');

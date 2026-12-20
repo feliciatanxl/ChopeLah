@@ -19,6 +19,7 @@ const CANDIDATES = [
 ].filter(Boolean);
 
 const ROLES = { student: 'stu-felicia', overdue: 'stu-marcus', staff: 'staff-ravi' };
+const apiBase = process.env.API_BASE_URL ?? 'http://127.0.0.1:3001';
 
 const [baseUrl = 'http://localhost:5173', outDir = 'screenshots', ...shots] = process.argv.slice(2);
 const executablePath = CANDIDATES.find((p) => existsSync(p));
@@ -37,16 +38,28 @@ for (const spec of shots) {
   const width = Number(w);
   const height = h ? Number(h) : width < 600 ? 844 : 900;
   const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: width < 600 ? 2 : 1 });
+  if (role && ROLES[role]) {
+    const res = await fetch(`${apiBase}/__local-auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId: ROLES[role] }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      await ctx.addInitScript(
+        ({ user, token }) => {
+          localStorage.setItem('chopelah-http-session', JSON.stringify({ state: { user, token: null, authSource: 'cognito-pkce' }, version: 0 }));
+          sessionStorage.setItem('chopelah-pkce-tokens', JSON.stringify({ accessToken: token, expiresAt: Date.now() + 3600_000 }));
+        },
+        { user: data.user, token: data.token },
+      );
+    }
+  }
   const page = await ctx.newPage();
   page.on('console', (msg) => {
     if (msg.type() === 'error') errors.push(`[${route}@${width}] ${msg.text().split('\n')[0].slice(0, 220)}`);
   });
   page.on('pageerror', (err) => errors.push(`[${route}@${width}] PAGEERROR ${err.message}`));
-  await page.goto(baseUrl + '/', { waitUntil: 'domcontentloaded' });
-  await page.evaluate((uid) => {
-    if (uid) localStorage.setItem('chopelah-demo-session', JSON.stringify({ state: { userId: uid }, version: 0 }));
-    else localStorage.removeItem('chopelah-demo-session');
-  }, ROLES[role] ?? null);
   await page.goto(baseUrl + route, { waitUntil: 'networkidle' });
   await page.waitForTimeout(700);
   if (full) {

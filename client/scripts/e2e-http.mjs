@@ -34,12 +34,32 @@ const step = (m) => console.log(`✓ ${m}`);
 const modelName = `Zoom F3 Field Recorder ${Date.now().toString().slice(-4)}`;
 const png1x1 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64');
 
+const apiBase = process.env.API_BASE_URL ?? 'http://127.0.0.1:3001';
+
+async function injectLocalSession(ctx, page, userId) {
+  const res = await fetch(`${apiBase}/__local-auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ userId }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data?.message ?? `Local auth failed (${res.status})`);
+  await ctx.addInitScript(
+    ({ user, token }) => {
+      localStorage.setItem('chopelah-http-session', JSON.stringify({ state: { user, token: null, authSource: 'cognito-pkce' }, version: 0 }));
+      sessionStorage.setItem('chopelah-pkce-tokens', JSON.stringify({ accessToken: token, expiresAt: Date.now() + 3600_000 }));
+    },
+    { user: data.user, token: data.token },
+  );
+  await page.goto(base);
+}
+
 try {
-  // 1. Staff signs in via Local API test account
-  await staffPage.goto(`${base}/sign-in`);
-  await staffPage.getByRole('button', { name: /Continue as Ravi Kumar/i }).click();
+  // 1. Staff authenticates via local loopback test harness (test fixture only)
+  await injectLocalSession(staffCtx, staffPage, 'staff-ravi');
+  await staffPage.goto(`${base}/staff`);
   await staffPage.waitForURL(/\/staff/);
-  step('Staff context signed in via local test API');
+  step('Staff context signed in via test harness token');
 
   // 2. Staff adds new equipment with a photo upload and 1 physical unit
   await staffPage.goto(`${base}/staff/inventory/new`);
@@ -63,10 +83,8 @@ try {
   step(`Staff created ${modelName} (${equipmentId}) with uploaded photo + 1 unit`);
 
   // 3. Independent Student context signs in, refreshes, sees new equipment, and requests it
-  await studentPage.goto(`${base}/sign-in`);
-  await studentPage.getByRole('button', { name: /Continue as Felicia Tan/i }).click();
-  await studentPage.waitForURL(/\/app/);
-  step('Student context signed in via local test API');
+  await injectLocalSession(studentCtx, studentPage, 'stu-felicia');
+  step('Student context signed in via test harness token');
 
   await studentPage.goto(`${base}/browse?q=${encodeURIComponent(modelName)}`);
   await studentPage.reload();
@@ -88,8 +106,15 @@ try {
   await studentPage.getByRole('heading', { name: 'Check the details' }).waitFor();
   await studentPage.getByRole('button', { name: 'Continue' }).click();
   await studentPage.getByText('I agree to the borrowing conditions').click();
+  const loanRespPromise = studentPage.waitForResponse((r) => r.url().includes('/loans') && r.request().method() === 'POST', { timeout: 8000 }).catch(() => null);
   await studentPage.getByRole('button', { name: 'Confirm request' }).click();
-  await studentPage.getByRole('heading', { name: /Choped! Request sent/ }).waitFor();
+  const loanResp = await loanRespPromise;
+  if (!loanResp || !loanResp.ok()) {
+    const body = loanResp ? await loanResp.text().catch(() => '') : 'NO_POST_SENT';
+    const h1 = await studentPage.locator('h1').allInnerTexts().catch(() => []);
+    throw new Error(`POST /loans failed status=${loanResp?.status()} body=${body} h1=${JSON.stringify(h1)} errors=${JSON.stringify(errors)}`);
+  }
+  await studentPage.getByRole('heading', { name: /Choped! Request sent/ }).waitFor({ timeout: 10000 });
   const ref = (await studentPage.locator('article[aria-label^="Loan ticket"] p.font-mono').first().textContent()).trim();
   step(`Student submitted pending request ${ref}`);
 
