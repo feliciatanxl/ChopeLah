@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img"><defs><filter id="wacom-f1" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="18"/></filter><filter id="wacom-f2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter><linearGradient id="wacom-l3" x1="0.1" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="#4a4f58" stop-opacity="1"/><stop offset="0.45" stop-color="#2a2e35" stop-opacity="1"/><stop offset="1" stop-color="#16191e" stop-opacity="1"/></linearGradient><linearGradient id="wacom-l4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.1"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><linearGradient id="wacom-l5" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4f58" stop-opacity="1"/><stop offset="0.45" stop-color="#2a2e35" stop-opacity="1"/><stop offset="1" stop-color="#16191e" stop-opacity="1"/></linearGradient></defs>
+<ellipse cx="400" cy="474" rx="324" ry="38.400000000000006" fill="#0b1226" opacity="0.108" filter="url(#wacom-f1)"/><ellipse cx="400" cy="470" rx="258" ry="13.200000000000001" fill="#0b1226" opacity="0.25200000000000006" filter="url(#wacom-f2)"/>
+<g transform="translate(400 340) scale(1 0.6) rotate(-18) translate(-210 -140)">
+<rect x="0" y="12" width="420" height="280" rx="22" fill="#08090b"/>
+<rect x="0" y="0" width="420" height="280" rx="22" fill="url(#wacom-l3)"/>
+<rect x="100" y="22" width="300" height="236" rx="8" fill="#16181c"/>
+<rect x="100" y="22" width="300" height="236" rx="8" fill="url(#wacom-l4)"/>
+<rect x="24" y="40" width="52" height="24" rx="6" fill="#26292f"/><rect x="24" y="74" width="52" height="24" rx="6" fill="#26292f"/><rect x="24" y="108" width="52" height="24" rx="6" fill="#26292f"/><rect x="24" y="142" width="52" height="24" rx="6" fill="#26292f"/>
+<circle cx="50" cy="210" r="24" fill="#26292f"/><circle cx="50" cy="210" r="12" fill="#16181c"/>
+<path d="M 100 22 m 70 0 v 6" stroke="#3a3e45" stroke-width="2"/><path d="M 100 22 m 140 0 v 6" stroke="#3a3e45" stroke-width="2"/><path d="M 100 22 m 210 0 v 6" stroke="#3a3e45" stroke-width="2"/><path d="M 100 22 m 280 0 v 6" stroke="#3a3e45" stroke-width="2"/>
+</g>
+<g transform="rotate(32 470 300)">
+<rect x="300" y="282" width="320" height="24" rx="12" fill="url(#wacom-l5)"/>
+<rect x="360" y="282" width="60" height="24" fill="#3a3e45"/>
+<path d="M 620 286 L 660 294 L 620 302 Z" fill="#7c838e"/>
+<rect x="300" y="282" width="320" height="8" rx="4" fill="#fff" opacity="0.12"/>
+</g>
+</svg>

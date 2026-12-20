@@ -1,0 +1,262 @@
+import { useMemo } from 'react';
+import { Link } from 'react-router';
+import { motion } from 'motion/react';
+import { ArrowRight, MapPin, Clock3 } from 'lucide-react';
+import { useDb } from '@/hooks/useData';
+import { modelAvailability } from '@/domain/availability';
+import { ButtonLink } from '@/components/ui/Button';
+import { EquipmentCard } from '@/components/equipment/EquipmentCard';
+import { artUrl } from '@/components/equipment/EquipmentImage';
+import { Mascot } from '@/components/brand/Mascot';
+import { HeroScene } from '@/features/home/HeroScene';
+import { HeroSearch } from '@/features/home/HeroSearch';
+import { ProjectDiscovery } from '@/features/home/ProjectDiscovery';
+import { HowItWorks } from '@/features/home/HowItWorks';
+import { Faq } from '@/features/home/Faq';
+import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import { diffDays, toSGDate, todayISO } from '@/lib/dates';
+import { cn } from '@/lib/utils';
+
+const reveal = {
+  initial: { opacity: 0, y: 18 },
+  whileInView: { opacity: 1, y: 0 },
+  viewport: { once: true, margin: '-80px' },
+  transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] },
+};
+
+function Hero() {
+  const db = useDb();
+  const models = db.equipment.filter((e) => !e.archived).length;
+  const units = db.units.filter((u) => u.status !== 'retired').length;
+  return (
+    <section className="relative overflow-hidden pb-6 pt-4 sm:pt-8 lg:pb-10">
+      <div className="container-page grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.02fr)] lg:gap-12">
+        <div className="relative z-10">
+          <motion.p initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="inline-flex items-center gap-2 rounded-full bg-white py-1 pl-1 pr-3 text-[13px] font-semibold text-ink-2 shadow-xs ring-1 ring-line">
+            <span className="rounded-full bg-butter-300 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-navy-900">Campus loans</span>
+            See it. Chope it. Borrow it.
+          </motion.p>
+          <motion.h1
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1], delay: 0.05 }}
+            className="mt-6 text-[54px] font-extrabold leading-[0.95] tracking-[-0.045em] sm:text-[76px] xl:text-[86px]"
+          >
+            Need gear?
+            <br />
+            <span className="relative inline-block text-cobalt-500">
+              ChopeLah.
+              <svg viewBox="0 0 300 18" className="absolute -bottom-2 left-1 h-[0.18em] w-[96%] text-butter-300" preserveAspectRatio="none" aria-hidden>
+                <path d="M3 13C60 4 140 3 297 9" stroke="currentColor" strokeWidth="9" strokeLinecap="round" fill="none" />
+              </svg>
+            </span>
+          </motion.h1>
+          <motion.p initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55, delay: 0.12 }} className="mt-7 max-w-[460px] text-[18px] leading-relaxed text-ink-2">
+            From cameras to laptops, borrow the equipment you need for your next campus project.
+          </motion.p>
+          <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55, delay: 0.18 }}>
+            <HeroSearch className="mt-8" />
+            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
+              <ButtonLink to="/browse" size="lg" rightIcon={ArrowRight}>
+                Browse Equipment
+              </ButtonLink>
+              <ButtonLink to="/#how-it-works" size="lg" variant="ghost">
+                How It Works
+              </ButtonLink>
+              <p className="num text-[13px] font-medium text-ink-3">
+                {models} models · {units} units · {db.locations.length} counters
+              </p>
+            </div>
+          </motion.div>
+        </div>
+        <motion.div initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }} className="relative">
+          <HeroScene />
+        </motion.div>
+      </div>
+    </section>
+  );
+}
+
+const BENTO = [
+  { id: 'cameras', span: 'md:col-span-2', img: 'w-[58%] right-[4%] bottom-[2%]' },
+  { id: 'audio', span: '', img: 'w-[78%] right-[-4%] bottom-[0%]' },
+  { id: 'xr', span: '', img: 'w-[82%] right-[-8%] bottom-[4%]' },
+  { id: 'iot', span: '', img: 'w-[82%] right-[-6%] bottom-[0%]' },
+  { id: 'events', span: '', img: 'w-[82%] right-[-8%] bottom-[0%]' },
+  { id: 'computing', span: 'md:col-span-2', img: 'w-[54%] right-[2%] bottom-[2%]' },
+  { id: 'creative', span: 'md:col-span-2', img: 'w-[40%] right-[8%] bottom-[0%]' },
+  { id: 'networking', span: 'md:col-span-2', img: 'w-[52%] right-[2%] bottom-[2%]' },
+];
+
+function CategoryDiscovery() {
+  const db = useDb();
+  const stats = useMemo(() => {
+    const out = {};
+    db.categories.forEach((c) => {
+      const models = db.equipment.filter((e) => e.category === c.id && !e.archived);
+      const free = models.reduce((n, e) => n + modelAvailability(db, e.id).free, 0);
+      out[c.id] = { models: models.length, free };
+    });
+    return out;
+  }, [db]);
+  return (
+    <section aria-labelledby="cat-title" className="container-page mt-20">
+      <motion.div {...reveal} className="flex items-end justify-between gap-6">
+        <div>
+          <p className="eyebrow">Browse by category</p>
+          <h2 id="cat-title" className="mt-3 text-[34px] font-extrabold leading-[1.08] sm:text-[42px]">
+            Everything your project needs
+          </h2>
+        </div>
+        <Link to="/browse" className="hidden shrink-0 items-center gap-1.5 font-display text-[15px] font-semibold text-cobalt-600 hover:text-cobalt-700 sm:flex">
+          All equipment <ArrowRight className="size-4" aria-hidden />
+        </Link>
+      </motion.div>
+      <ul className="mt-9 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
+        {BENTO.map((b, i) => {
+          const c = db.categories.find((x) => x.id === b.id);
+          const s = stats[c.id];
+          const wide = b.span.includes('col-span-2');
+          return (
+            <motion.li key={c.id} {...reveal} transition={{ ...reveal.transition, delay: (i % 4) * 0.05 }} className={cn(b.span, wide && 'col-span-2')}>
+              <Link
+                to={`/browse?cat=${c.id}`}
+                className="group relative block h-[200px] overflow-hidden rounded-[26px] p-5 transition-shadow hover:shadow-md sm:h-[230px] sm:p-6"
+                style={{ background: `radial-gradient(90% 80% at 80% 30%, #ffffff 0%, rgba(255,255,255,0) 60%), ${c.tint}` }}
+              >
+                <div className="relative z-10 max-w-[60%]">
+                  <h3 className="text-[18px] font-bold leading-tight sm:text-[20px]">{c.name}</h3>
+                  {wide && <p className="mt-1.5 hidden text-sm text-ink-2 sm:block">{c.blurb}</p>}
+                  <p className="num mt-2 text-[13px] font-semibold text-ink-3">
+                    {s.models} models · <span className="text-success">{s.free} free</span>
+                  </p>
+                </div>
+                <img src={artUrl(c.art)} alt="" loading="lazy" className={cn('absolute object-contain transition-transform duration-500 ease-[cubic-bezier(.22,1,.36,1)] group-hover:-translate-y-2 group-hover:scale-[1.04]', b.img)} />
+                <span className="absolute bottom-5 left-5 grid size-9 place-items-center rounded-full bg-white text-ink opacity-0 shadow-sm transition-all duration-300 group-hover:opacity-100 sm:bottom-6 sm:left-6" aria-hidden>
+                  <ArrowRight className="size-4" />
+                </span>
+              </Link>
+            </motion.li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+function PopularEquipment() {
+  const db = useDb();
+  const today = todayISO();
+  const items = useMemo(
+    () =>
+      db.equipment
+        .filter((e) => !e.archived)
+        .map((e) => ({ e, a: modelAvailability(db, e.id) }))
+        .filter((x) => x.a.free > 0)
+        .sort((a, b) => b.e.popularity - a.e.popularity)
+        .slice(0, 8),
+    [db],
+  );
+  return (
+    <section aria-labelledby="pop-title" className="container-page mt-28">
+      <motion.div {...reveal} className="flex items-end justify-between gap-6">
+        <div>
+          <p className="eyebrow">Popular right now</p>
+          <h2 id="pop-title" className="mt-3 text-[34px] font-extrabold leading-[1.08] sm:text-[42px]">
+            Most choped this month
+          </h2>
+        </div>
+        <ButtonLink to="/browse?sort=popular" variant="secondary" rightIcon={ArrowRight} className="shrink-0">
+          View all
+        </ButtonLink>
+      </motion.div>
+      <ul className="mt-9 grid grid-cols-2 gap-x-4 gap-y-9 sm:gap-x-5 lg:grid-cols-4">
+        {items.map(({ e, a }, i) => (
+          <motion.li key={e.id} {...reveal} transition={{ ...reveal.transition, delay: (i % 4) * 0.05 }}>
+            <EquipmentCard equipment={e} avail={a} isNew={e.createdAt && diffDays(toSGDate(e.createdAt), today) <= 14} />
+          </motion.li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function FaqSection() {
+  const db = useDb();
+  return (
+    <section aria-labelledby="faq-title" className="container-page mt-28">
+      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] lg:gap-16">
+        <div>
+          <p className="eyebrow">Good to know</p>
+          <h2 id="faq-title" className="mt-3 text-[34px] font-extrabold leading-[1.08] sm:text-[42px]">
+            Questions, answered
+          </h2>
+          <div className="mt-8 rounded-[24px] bg-navy-900 p-6 text-white">
+            <p className="font-display text-sm font-semibold uppercase tracking-[0.08em] text-butter-300">Collection points</p>
+            <ul className="mt-4 space-y-4">
+              {db.locations.map((l) => (
+                <li key={l.id} className="flex gap-3">
+                  <MapPin className="mt-0.5 size-4 shrink-0 text-cobalt-300" aria-hidden />
+                  <div className="min-w-0">
+                    <p className="text-[15px] font-semibold">{l.name}</p>
+                    <p className="text-[13px] text-white/60">{l.room}</p>
+                    <p className="mt-0.5 flex items-center gap-1.5 text-[13px] text-white/60">
+                      <Clock3 className="size-3.5" aria-hidden /> {l.hours}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+        <div>
+          <Faq />
+          <p className="mt-5 text-sm text-ink-3">
+            Still stuck?{' '}
+            <Link to="/help" className="font-semibold text-cobalt-600 hover:underline">
+              Visit the Help Centre
+            </Link>
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function ClosingCta() {
+  return (
+    <section className="container-page mt-28">
+      <motion.div {...reveal} className="relative overflow-hidden rounded-[32px] bg-butter-300 px-6 py-12 sm:px-12 lg:py-14">
+        <div className="relative z-10 max-w-xl">
+          <h2 className="text-[32px] font-extrabold leading-[1.05] sm:text-[44px]">Got a project this week?</h2>
+          <p className="mt-3 text-[17px] text-navy-800">Chope your gear before someone else does. It takes about a minute.</p>
+          <div className="mt-7 flex flex-wrap gap-3">
+            <ButtonLink to="/browse" variant="dark" size="lg" rightIcon={ArrowRight}>
+              Start browsing
+            </ButtonLink>
+            <ButtonLink to="/kits" size="lg" variant="secondary" className="bg-white/70 ring-navy-900/10">
+              See project kits
+            </ButtonLink>
+          </div>
+        </div>
+        <Mascot size={210} mood="wink" pose="cheer" className="absolute -bottom-6 right-6 hidden sm:block lg:right-20" />
+        <div className="absolute -right-24 -top-24 size-80 rounded-full bg-butter-200" aria-hidden />
+      </motion.div>
+    </section>
+  );
+}
+
+export default function HomePage() {
+  useDocumentTitle('ChopeLah — Campus equipment loans', { raw: true });
+  return (
+    <>
+      <Hero />
+      <CategoryDiscovery />
+      <PopularEquipment />
+      <ProjectDiscovery />
+      <HowItWorks />
+      <FaqSection />
+      <ClosingCta />
+    </>
+  );
+}

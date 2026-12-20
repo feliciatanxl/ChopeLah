@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img"><defs><filter id="spotlight-f1" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="13.2"/></filter><filter id="spotlight-f2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4.4"/></filter><linearGradient id="spotlight-l3" x1="0.1" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="#7c8594" stop-opacity="1"/><stop offset="0.45" stop-color="#4e5664" stop-opacity="1"/><stop offset="1" stop-color="#2e343e" stop-opacity="1"/></linearGradient><linearGradient id="spotlight-l4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.35"/><stop offset="0.5" stop-color="#fff" stop-opacity="0"/></linearGradient><linearGradient id="spotlight-l5" x1="0.1" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="#4a4f58" stop-opacity="1"/><stop offset="0.45" stop-color="#2a2e35" stop-opacity="1"/><stop offset="1" stop-color="#16191e" stop-opacity="1"/></linearGradient><linearGradient id="spotlight-l6" x1="0.1" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="#4a4f58" stop-opacity="1"/><stop offset="0.45" stop-color="#2a2e35" stop-opacity="1"/><stop offset="1" stop-color="#16191e" stop-opacity="1"/></linearGradient><linearGradient id="spotlight-l7" x1="0.1" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="#4a4f58" stop-opacity="1"/><stop offset="0.45" stop-color="#2a2e35" stop-opacity="1"/><stop offset="1" stop-color="#16191e" stop-opacity="1"/></linearGradient><linearGradient id="spotlight-l8" x1="0.1" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="#6c727c" stop-opacity="1"/><stop offset="0.45" stop-color="#454a53" stop-opacity="1"/><stop offset="1" stop-color="#2b2f36" stop-opacity="1"/></linearGradient></defs>
+<ellipse cx="400" cy="444" rx="237.60000000000002" ry="22.400000000000002" fill="#0b1226" opacity="0.12" filter="url(#spotlight-f1)"/><ellipse cx="400" cy="440" rx="189.2" ry="7.700000000000001" fill="#0b1226" opacity="0.28" filter="url(#spotlight-f2)"/>
+<g transform="rotate(-20 400 380)">
+<rect x="200" y="350" width="400" height="76" rx="38" fill="url(#spotlight-l3)"/>
+<rect x="200" y="350" width="400" height="76" rx="38" fill="url(#spotlight-l4)"/>
+<circle cx="270" cy="388" r="24" fill="url(#spotlight-l5)"/>
+<circle cx="270" cy="388" r="9" fill="#3155f5" opacity="0.9"/>
+<rect x="320" y="372" width="56" height="32" rx="16" fill="url(#spotlight-l6)"/>
+<rect x="392" y="372" width="56" height="32" rx="16" fill="url(#spotlight-l7)"/>
+<rect x="560" y="378" width="40" height="20" rx="6" fill="#1a1d22"/>
+</g>
+<rect x="520" y="300" width="70" height="28" rx="6" fill="url(#spotlight-l8)" transform="rotate(-20 555 314)"/>
+</svg>

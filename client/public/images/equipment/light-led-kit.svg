@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img"><defs><radialGradient id="led-r1" cx="0.4" cy="0.38" r="0.7"><stop offset="0" stop-color="#ffffff" stop-opacity="1"/><stop offset="0.6" stop-color="#fffaf0" stop-opacity="1"/><stop offset="1" stop-color="#efe7d6" stop-opacity="1"/></radialGradient><filter id="led-f2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="10.2"/></filter><filter id="led-f3" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3.4"/></filter><linearGradient id="led-l4" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6c727c" stop-opacity="1"/><stop offset="0.45" stop-color="#454a53" stop-opacity="1"/><stop offset="1" stop-color="#2b2f36" stop-opacity="1"/></linearGradient><filter id="led-f5" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="26"/></filter><linearGradient id="led-l6" x1="0.1" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="#4a4f58" stop-opacity="1"/><stop offset="0.45" stop-color="#2a2e35" stop-opacity="1"/><stop offset="1" stop-color="#16191e" stop-opacity="1"/></linearGradient></defs>
+<ellipse cx="400" cy="509" rx="183.60000000000002" ry="19.200000000000003" fill="#0b1226" opacity="0.072" filter="url(#led-f2)"/><ellipse cx="400" cy="505" rx="146.2" ry="6.6000000000000005" fill="#0b1226" opacity="0.168" filter="url(#led-f3)"/>
+<path d="M 400 330 L 300 500 M 400 330 L 500 500 M 400 330 L 405 505" stroke="#22262c" stroke-width="8" stroke-linecap="round"/>
+<rect x="392" y="250" width="16" height="200" rx="5" fill="url(#led-l4)"/>
+<rect x="384" y="300" width="32" height="22" rx="6" fill="#16191d"/>
+<circle cx="400" cy="190" r="128" fill="#fff8e6" opacity="0.6" filter="url(#led-f5)"/>
+<ellipse cx="400" cy="185" rx="128" ry="118" fill="url(#led-r1)"/>
+<path d="M 290 130 Q 400 100 510 130 M 276 185 Q 400 160 524 185 M 290 240 Q 400 215 510 240" stroke="#d8cfbc" stroke-width="2" fill="none" opacity="0.7"/>
+<ellipse cx="400" cy="185" rx="128" ry="118" fill="none" stroke="#e3dccb" stroke-width="2"/>
+<rect x="360" y="290" width="80" height="42" rx="10" fill="url(#led-l6)"/>
+<rect x="372" y="300" width="36" height="12" rx="3" fill="#ffb347"/>
+<ellipse cx="350" cy="140" rx="46" ry="30" fill="#fff" opacity="0.8"/>
+</svg>

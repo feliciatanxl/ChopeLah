@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img"><defs><linearGradient id="scarlett-l1" x1="0.1" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="#e2443a" stop-opacity="1"/><stop offset="0.45" stop-color="#c3281f" stop-opacity="1"/><stop offset="1" stop-color="#8f1a14" stop-opacity="1"/></linearGradient><filter id="scarlett-f2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="16.2"/></filter><filter id="scarlett-f3" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5.4"/></filter><linearGradient id="scarlett-l4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ee6a5f" stop-opacity="1"/><stop offset="0.45" stop-color="#d33a30" stop-opacity="1"/><stop offset="1" stop-color="#a8221a" stop-opacity="1"/></linearGradient><linearGradient id="scarlett-l5" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.3"/><stop offset="0.35" stop-color="#fff" stop-opacity="0"/></linearGradient><linearGradient id="scarlett-l6" x1="0.1" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="#4a4f58" stop-opacity="1"/><stop offset="0.45" stop-color="#2a2e35" stop-opacity="1"/><stop offset="1" stop-color="#16191e" stop-opacity="1"/></linearGradient><linearGradient id="scarlett-l7" x1="0.1" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="#4a4f58" stop-opacity="1"/><stop offset="0.45" stop-color="#2a2e35" stop-opacity="1"/><stop offset="1" stop-color="#16191e" stop-opacity="1"/></linearGradient><linearGradient id="scarlett-l8" x1="0.1" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="#4a4f58" stop-opacity="1"/><stop offset="0.45" stop-color="#2a2e35" stop-opacity="1"/><stop offset="1" stop-color="#16191e" stop-opacity="1"/></linearGradient><radialGradient id="scarlett-r9" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="#4a4f58" stop-opacity="1"/><stop offset="1" stop-color="#16191d" stop-opacity="1"/></radialGradient><linearGradient id="scarlett-l10" x1="0.1" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="#4a4f58" stop-opacity="1"/><stop offset="0.45" stop-color="#2a2e35" stop-opacity="1"/><stop offset="1" stop-color="#16191e" stop-opacity="1"/></linearGradient><radialGradient id="scarlett-r11" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="#4a4f58" stop-opacity="1"/><stop offset="1" stop-color="#16191d" stop-opacity="1"/></radialGradient><linearGradient id="scarlett-l12" x1="0.1" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="#4a4f58" stop-opacity="1"/><stop offset="0.45" stop-color="#2a2e35" stop-opacity="1"/><stop offset="1" stop-color="#16191e" stop-opacity="1"/></linearGradient><radialGradient id="scarlett-r13" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="#4a4f58" stop-opacity="1"/><stop offset="1" stop-color="#16191d" stop-opacity="1"/></radialGradient></defs>
+<ellipse cx="400" cy="509" rx="291.6" ry="28.8" fill="#0b1226" opacity="0.12" filter="url(#scarlett-f2)"/><ellipse cx="400" cy="505" rx="232.2" ry="9.9" fill="#0b1226" opacity="0.28" filter="url(#scarlett-f3)"/>
+<path d="M 140 260 L 660 260 L 640 230 L 160 230 Z" fill="url(#scarlett-l4)"/>
+<rect x="130" y="258" width="540" height="170" rx="18" fill="url(#scarlett-l1)"/>
+<rect x="130" y="258" width="540" height="170" rx="18" fill="url(#scarlett-l5)"/>
+<circle cx="200" cy="330" r="38" fill="url(#scarlett-l6)"/>
+<circle cx="200" cy="330" r="30" fill="#0b0d10"/>
+<circle cx="200" cy="330" r="11" fill="#2a2e35"/>
+<circle cx="186" cy="316" r="4" fill="#3a3f47"/><circle cx="214" cy="316" r="4" fill="#3a3f47"/><circle cx="200" cy="350" r="4" fill="#3a3f47"/>
+<circle cx="300" cy="330" r="38" fill="url(#scarlett-l7)"/>
+<circle cx="300" cy="330" r="30" fill="#0b0d10"/>
+<circle cx="300" cy="330" r="11" fill="#2a2e35"/>
+<circle cx="286" cy="316" r="4" fill="#3a3f47"/><circle cx="314" cy="316" r="4" fill="#3a3f47"/><circle cx="300" cy="350" r="4" fill="#3a3f47"/>
+<circle cx="390" cy="320" r="33" fill="none" stroke="#32c96a" stroke-width="4" stroke-dasharray="78 104" transform="rotate(130 390 320)"/>
+<circle cx="390" cy="320" r="26" fill="url(#scarlett-l8)"/>
+<circle cx="390" cy="320" r="19.5" fill="url(#scarlett-r9)"/>
+<rect x="388.5" y="301.8" width="3" height="10.4" rx="1.5" fill="#d0d5dd"/>
+<circle cx="460" cy="320" r="33" fill="none" stroke="#32c96a" stroke-width="4" stroke-dasharray="78 104" transform="rotate(130 460 320)"/>
+<circle cx="460" cy="320" r="26" fill="url(#scarlett-l10)"/>
+<circle cx="460" cy="320" r="19.5" fill="url(#scarlett-r11)"/>
+<rect x="458.5" y="301.8" width="3" height="10.4" rx="1.5" fill="#d0d5dd"/>
+<circle cx="560" cy="330" r="40" fill="url(#scarlett-l12)"/>
+<circle cx="560" cy="330" r="30" fill="url(#scarlett-r13)"/>
+<rect x="558.5" y="302" width="3" height="16" rx="1.5" fill="#d0d5dd"/>
+<circle cx="630" cy="380" r="12" fill="#0b0d10"/>
+<rect x="370" y="370" width="110" height="18" rx="5" fill="#000" opacity="0.18"/>
+<circle cx="384" cy="379" r="4" fill="#fff" opacity="0.6"/><circle cx="404" cy="379" r="4" fill="#fff" opacity="0.6"/><circle cx="424" cy="379" r="4" fill="#32c96a"/>
+<rect x="130" y="414" width="540" height="14" rx="7" fill="#000" opacity="0.18"/>
+</svg>

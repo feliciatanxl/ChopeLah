@@ -1,0 +1,20 @@
+/** JS mirror of the CSS design tokens (styles/index.css) for charts and canvas use. */
+export const tokens = {
+  cobalt: '#3155F5',
+  cobaltHover: '#2444D8',
+  cobalt200: '#C2CFFF',
+  cobalt50: '#EEF2FF',
+  navy: '#101828',
+  butter: '#FFE477',
+  porcelain: '#F8F9FC',
+  mist: '#F1F3F8',
+  line: '#E4E7EC',
+  line2: '#D0D5DD',
+  ink: '#101828',
+  ink2: '#475467',
+  ink3: '#667085',
+  success: '#15803D',
+  warning: '#B45309',
+  danger: '#C62828',
+  space: 8,
+};

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img"><defs><filter id="gopro-f1" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9.6"/></filter><filter id="gopro-f2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3.2"/></filter><linearGradient id="gopro-l3" x1="0.1" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="#4a4f58" stop-opacity="1"/><stop offset="0.45" stop-color="#2a2e35" stop-opacity="1"/><stop offset="1" stop-color="#16191e" stop-opacity="1"/></linearGradient><linearGradient id="gopro-l4" x1="0.1" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="#3a3f48" stop-opacity="1"/><stop offset="0.45" stop-color="#22262c" stop-opacity="1"/><stop offset="1" stop-color="#121418" stop-opacity="1"/></linearGradient><linearGradient id="gopro-l5" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.25"/><stop offset="0.35" stop-color="#fff" stop-opacity="0"/></linearGradient><linearGradient id="gopro-l6" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1f8cff" stop-opacity="1"/><stop offset="1" stop-color="#4fe0c8" stop-opacity="1"/></linearGradient><linearGradient id="gopro-l7" x1="0.1" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="#6c727c" stop-opacity="1"/><stop offset="0.45" stop-color="#454a53" stop-opacity="1"/><stop offset="1" stop-color="#2b2f36" stop-opacity="1"/></linearGradient><radialGradient id="gopro-r8" cx="0.42" cy="0.38" r="0.6"><stop offset="0" stop-color="#3b4a7a" stop-opacity="1"/><stop offset="0.35" stop-color="#1a2140" stop-opacity="1"/><stop offset="0.75" stop-color="#0a0d1a" stop-opacity="1"/><stop offset="1" stop-color="#050608" stop-opacity="1"/></radialGradient><radialGradient id="gopro-r9" cx="0.6" cy="0.62" r="0.55"><stop offset="0" stop-color="#7a5cff" stop-opacity="0"/><stop offset="0.55" stop-color="#5f7bff" stop-opacity="0.25"/><stop offset="0.8" stop-color="#26d0a0" stop-opacity="0.18"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient><linearGradient id="gopro-l10" x1="0.1" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="#4a4f58" stop-opacity="1"/><stop offset="0.45" stop-color="#2a2e35" stop-opacity="1"/><stop offset="1" stop-color="#16191e" stop-opacity="1"/></linearGradient><linearGradient id="gopro-l11" x1="0.1" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="#6c727c" stop-opacity="1"/><stop offset="0.45" stop-color="#454a53" stop-opacity="1"/><stop offset="1" stop-color="#2b2f36" stop-opacity="1"/></linearGradient></defs>
+<ellipse cx="400" cy="509" rx="172.8" ry="32" fill="#0b1226" opacity="0.12" filter="url(#gopro-f1)"/><ellipse cx="400" cy="505" rx="137.6" ry="11" fill="#0b1226" opacity="0.28" filter="url(#gopro-f2)"/>
+<rect x="262" y="250" width="290" height="230" rx="38" fill="url(#gopro-l3)"/>
+<rect x="252" y="240" width="290" height="230" rx="38" fill="url(#gopro-l4)"/>
+<rect x="252" y="240" width="290" height="230" rx="38" fill="url(#gopro-l5)"/>
+<rect x="270" y="262" width="104" height="70" rx="12" fill="#05060a"/>
+<rect x="276" y="268" width="92" height="58" rx="8" fill="url(#gopro-l6)" opacity="0.9"/>
+<text x="322" y="304" font-family="Arial, sans-serif" font-weight="700" font-size="16" text-anchor="middle" fill="#fff">5.3K60</text>
+<rect x="390" y="270" width="136" height="136" rx="22" fill="url(#gopro-l7)"/>
+<rect x="396" y="276" width="124" height="124" rx="18" fill="#0b0d10"/>
+<circle cx="458" cy="338" r="46" fill="url(#gopro-l10)"/>
+<circle cx="458" cy="338" r="42.78" fill="none" stroke="#1c1f24" stroke-width="5.52" stroke-dasharray="1.61 1.61" opacity="0.9"/>
+<circle cx="458" cy="338" r="36.800000000000004" fill="url(#gopro-l11)"/>
+<circle cx="458" cy="338" r="32.199999999999996" fill="#0d0f13"/>
+<circle cx="458" cy="338" r="27.599999999999998" fill="url(#gopro-r8)"/>
+<circle cx="458" cy="338" r="27.599999999999998" fill="url(#gopro-r9)"/>
+<circle cx="458" cy="338" r="12.88" fill="#05060a" opacity="0.85"/>
+<circle cx="458" cy="338" r="27.599999999999998" fill="none" stroke="#fff" stroke-opacity="0.08" stroke-width="2"/>
+<ellipse cx="447.88" cy="326.04" rx="9.200000000000001" ry="5.06" transform="rotate(-35 447.88 326.04)" fill="#fff" opacity="0.55"/>
+<circle cx="469.5" cy="348.12" r="2.3000000000000003" fill="#fff" opacity="0.35"/>
+<path d="M 418.44 324.2 A 41.4 41.4 0 0 1 448.8 297.52" fill="none" stroke="#fff" stroke-opacity="0.35" stroke-width="1.38" stroke-linecap="round"/>
+<text x="290" y="448" font-family="Arial, sans-serif" font-weight="700" font-size="20" fill="#2e7bff" letter-spacing="2">HERO</text>
+<rect x="500" y="430" width="22" height="22" rx="11" fill="#c93b2f"/>
+<rect x="268" y="226" width="64" height="20" rx="6" fill="#1d2024"/>
+</svg>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img"><defs><filter id="u6-f1" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="13.2"/></filter><filter id="u6-f2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4.4"/></filter><radialGradient id="u6-r3" cx="0.4" cy="0.35" r="0.7"><stop offset="0" stop-color="#ffffff" stop-opacity="1"/><stop offset="0.7" stop-color="#f3f5f8" stop-opacity="1"/><stop offset="1" stop-color="#dfe3e9" stop-opacity="1"/></radialGradient><filter id="u6-f4" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter></defs>
+<ellipse cx="400" cy="444" rx="237.60000000000002" ry="32" fill="#0b1226" opacity="0.12" filter="url(#u6-f1)"/><ellipse cx="400" cy="440" rx="189.2" ry="11" fill="#0b1226" opacity="0.28" filter="url(#u6-f2)"/>
+<ellipse cx="400" cy="370" rx="220" ry="76" fill="#c9ced6"/>
+<rect x="180" y="340" width="440" height="30" fill="#d7dce4"/>
+<ellipse cx="400" cy="340" rx="220" ry="76" fill="url(#u6-r3)"/>
+<ellipse cx="400" cy="340" rx="44" ry="15" fill="none" stroke="#3a7bff" stroke-width="5" opacity="0.9"/>
+<ellipse cx="400" cy="340" rx="44" ry="15" fill="none" stroke="#7ec3ff" stroke-width="12" opacity="0.25" filter="url(#u6-f4)"/>
+<ellipse cx="330" cy="312" rx="90" ry="20" fill="#fff" opacity="0.6"/>
+</svg>

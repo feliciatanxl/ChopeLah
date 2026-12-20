@@ -1,0 +1,197 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/plus-jakarta-sans';
+@import '@fontsource-variable/dm-sans';
+
+/* ------------------------------------------------------------------
+   ChopeLah design tokens
+   Kept here (Tailwind v4 @theme) so every utility class and every
+   hand-written rule share one source of truth. JS copies for charts
+   live in src/tokens/tokens.js.
+------------------------------------------------------------------- */
+@theme {
+  --font-display: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'DM Sans Variable', 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', 'Cascadia Mono', 'Segoe UI Mono', Menlo, monospace;
+
+  /* Brand */
+  --color-cobalt-50: #eef2ff;
+  --color-cobalt-100: #dfe6ff;
+  --color-cobalt-200: #c2cfff;
+  --color-cobalt-300: #97aaff;
+  --color-cobalt-400: #6680fb;
+  --color-cobalt-500: #3155f5;
+  --color-cobalt-600: #2444d8;
+  --color-cobalt-700: #1c35ad;
+  --color-cobalt-800: #1a2f87;
+  --color-cobalt-900: #172863;
+
+  --color-navy-950: #0a1020;
+  --color-navy-900: #101828;
+  --color-navy-800: #1d2939;
+  --color-navy-700: #344054;
+
+  --color-butter-50: #fffbe8;
+  --color-butter-100: #fff5c7;
+  --color-butter-200: #ffee9e;
+  --color-butter-300: #ffe477;
+  --color-butter-400: #fdd544;
+  --color-butter-600: #a87b00;
+
+  /* Neutrals */
+  --color-porcelain: #f8f9fc;
+  --color-mist: #f1f3f8;
+  --color-line: #e4e7ec;
+  --color-line-strong: #d0d5dd;
+  --color-ink: #101828;
+  --color-ink-2: #475467;
+  --color-ink-3: #667085;
+  --color-ink-4: #98a2b3;
+
+  /* Status (AA on white and on their soft tint) */
+  --color-success: #15803d;
+  --color-success-soft: #e8f6ee;
+  --color-warning: #b45309;
+  --color-warning-soft: #fdf3e4;
+  --color-danger: #c62828;
+  --color-danger-soft: #fdecec;
+  --color-info: #2444d8;
+  --color-info-soft: #eef2ff;
+
+  /* Radii: Tailwind defaults (md 6, lg 8, xl 12, 2xl 16, 3xl 24) + explicit px for large surfaces */
+
+  /* Elevation — short, low-opacity, navy-tinted */
+  --shadow-xs: 0 1px 2px rgb(16 24 40 / 0.05);
+  --shadow-sm: 0 1px 3px rgb(16 24 40 / 0.06), 0 1px 2px rgb(16 24 40 / 0.04);
+  --shadow-md: 0 6px 16px -6px rgb(16 24 40 / 0.12), 0 2px 4px -2px rgb(16 24 40 / 0.05);
+  --shadow-lg: 0 20px 40px -16px rgb(16 24 40 / 0.18), 0 4px 10px -4px rgb(16 24 40 / 0.06);
+  --shadow-ring: 0 0 0 4px rgb(49 85 245 / 0.18);
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --animate-shimmer: shimmer 1.6s linear infinite;
+  @keyframes shimmer {
+    0% { background-position: -400px 0; }
+    100% { background-position: 400px 0; }
+  }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    scroll-padding-top: 88px;
+  }
+  body {
+    @apply bg-porcelain font-sans text-ink antialiased;
+    font-feature-settings: 'ss01', 'cv11';
+  }
+  h1, h2, h3, h4 {
+    @apply font-display text-ink;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  p { text-wrap: pretty; }
+  ::selection { background: var(--color-butter-300); color: var(--color-navy-900); }
+
+  :focus-visible {
+    outline: 2px solid var(--color-cobalt-500);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  button, [role='button'] { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  .container-page {
+    @apply mx-auto w-full max-w-[1280px] px-5 sm:px-8 lg:px-10;
+  }
+  .eyebrow {
+    @apply font-display text-[13px] font-semibold uppercase tracking-[0.08em] text-cobalt-600;
+  }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* Studio backdrop used behind every product render */
+  .studio {
+    background:
+      radial-gradient(120% 90% at 50% 18%, #ffffff 0%, rgb(255 255 255 / 0) 62%),
+      linear-gradient(180deg, #f3f5fa 0%, #e9edf5 100%);
+  }
+  .studio-blue {
+    background:
+      radial-gradient(110% 90% at 50% 15%, #f7f9ff 0%, rgb(247 249 255 / 0) 60%),
+      linear-gradient(180deg, #e8eeff 0%, #dbe4ff 100%);
+  }
+
+  /* Ticket perforation — the ChopeLah receipt motif */
+  .perforation {
+    background-image: radial-gradient(circle at 6px 50%, transparent 0 5px, currentColor 5.5px);
+    background-size: 14px 12px;
+  }
+  .skeleton {
+    background: linear-gradient(90deg, #eceff4 0px, #f6f7fa 120px, #eceff4 240px);
+    background-size: 800px 100%;
+    animation: var(--animate-shimmer);
+  }
+  .scrollbar-none { scrollbar-width: none; }
+  .scrollbar-none::-webkit-scrollbar { display: none; }
+}
+
+/* ------------------------------------------------------------------
+   react-day-picker theming (v10 uses rdp-* class names)
+------------------------------------------------------------------- */
+.rdp-root {
+  --rdp-accent-color: var(--color-cobalt-500);
+  --rdp-accent-background-color: var(--color-cobalt-50);
+  --rdp-day-height: 40px;
+  --rdp-day-width: 40px;
+  --rdp-day_button-height: 38px;
+  --rdp-day_button-width: 38px;
+  --rdp-day_button-border-radius: 10px;
+  --rdp-range_middle-background-color: var(--color-cobalt-50);
+  --rdp-range_middle-color: var(--color-cobalt-800);
+  --rdp-range_start-date-background-color: var(--color-cobalt-500);
+  --rdp-range_end-date-background-color: var(--color-cobalt-500);
+  --rdp-today-color: var(--color-cobalt-600);
+  --rdp-selected-border: 2px solid var(--color-cobalt-500);
+  --rdp-nav-height: 40px;
+  font-family: var(--font-sans);
+  font-size: 14px;
+}
+.rdp-month_caption { font-family: var(--font-display); font-weight: 700; font-size: 15px; color: var(--color-ink); }
+.rdp-weekday { font-size: 12px; font-weight: 600; color: var(--color-ink-3); text-transform: uppercase; }
+.rdp-day_button { transition: background-color 120ms, color 120ms, transform 120ms; font-variant-numeric: tabular-nums; }
+.rdp-day:not(.rdp-disabled):not(.rdp-selected) .rdp-day_button:hover { background: var(--color-mist); }
+.rdp-day_button:active { transform: scale(0.94); }
+.rdp-disabled { opacity: 1; }
+.rdp-disabled .rdp-day_button { color: var(--color-ink-4); }
+.rdp-booked .rdp-day_button {
+  color: var(--color-ink-4);
+  text-decoration: line-through;
+  text-decoration-color: rgb(198 40 40 / 0.55);
+  background: repeating-linear-gradient(135deg, transparent 0 4px, rgb(16 24 40 / 0.04) 4px 6px);
+}
+.rdp-limited .rdp-day_button::after {
+  content: '';
+  position: absolute;
+  bottom: 5px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 999px;
+  background: var(--color-warning);
+}
+.rdp-day_button { position: relative; }
+.rdp-range_middle .rdp-day_button { border-radius: 0; }
+.rdp-chevron { fill: var(--color-ink-2); }
+.rdp-button_previous:disabled .rdp-chevron, .rdp-button_next:disabled .rdp-chevron { fill: var(--color-line-strong); }

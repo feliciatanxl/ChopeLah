@@ -424,3 +424,15 @@ FodyWeavers.xsd
 
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
+
+## ChopeLah / Node
+node_modules/
+dist/
+client/screenshots/
+.env
+.env.local
+.env.*.local
+*.log
+.vite/
+coverage/
+
